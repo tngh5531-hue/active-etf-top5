@@ -67,10 +67,11 @@
   <h1>액티브 ETF 상위 5종목 · 겹침 순위</h1>
   <div class="sub">국내주식형 액티브 ETF (채권·레버리지·인버스·커버드콜·해외주식형·원자재, 그리고 코스피200을 사실상 따라가는 ETF 제외)의 비중 상위 5종목과 가장 많이 겹치는 종목</div>
   <div class="meta" id="meta">불러오는 중…</div>
+  <div id="sched" style="display:none;background:var(--accent-soft);border:1px solid var(--accent);border-radius:12px;padding:12px 16px;margin:-8px 0 20px;font-size:14px"></div>
 
   <section>
     <h2>운용사별 구성종목 파일 반영 현황</h2>
-    <div class="note" style="margin-bottom:10px">평일 장 마감 후(15:30~24:00)와 다음 날 아침(06:00~09:00)에 15분마다 운용사 사이트를 확인해, 새 파일이 올라오면 바로 이 사이트를 갱신합니다. 아래는 운용사별로 최근 새 파일을 처음 발견한 시각입니다.</div>
+    <div class="note" style="margin-bottom:10px">11/30(월)~12/1(화) 장 마감 후(15:30~24:00)와 다음 날 아침(06:00~09:00)에 15분마다 운용사 사이트를 확인해 새 파일이 처음 보인 시각을 기록했습니다. 이 기록으로 위의 갱신 시각을 정합니다.</div>
     <div class="scroll"><table id="pubTable"></table></div>
   </section>
 
@@ -113,7 +114,7 @@
       <li>ETF마다 운용사가 공개한 구성종목(PDF)에서 현금·선물·다른 ETF·해외종목을 빼고, 비중 상위 5개 <b>국내 주식</b>만 뽑습니다.</li>
       <li>겹침 순위는 그 종목을 상위 5위 안에 담은 ETF 수로 정합니다. 수가 같으면 그 ETF들이 담은 <b>비중 합계</b>가 큰 종목이 앞입니다.</li>
       <li>전일 대비는 직전 기준일 파일과 비교한 편입 ETF 수 변화입니다.</li>
-      <li>갱신: 운용사가 새 파일을 올리면 15분 안에 감지해 다시 계산합니다. 놓친 경우를 대비해 평일 19:30, 08:40에도 한 번씩 갱신합니다.</li>
+      <li>갱신: 평일 오후 1번, 오전 1번. 시각은 맨 위 안내를 보세요.</li>
       <li>KODEX·TIGER·KoAct·ACE·RISE·SOL·TIME은 운용사에서 직접 받습니다. 나머지는 네이버 증권의 상위 10종목을 쓰며, 기준일이 늦을 수 있습니다.</li>
       <li>투자 권유가 아닌 참고 자료입니다.</li>
     </ul>
@@ -224,6 +225,18 @@ fetch('data/latest.json', {cache: 'no-store'}).then(r => r.json()).then(d => {
   [...new Set(d.etfs.map(e => e.brand))].sort().forEach(b => $('#brand').insertAdjacentHTML('beforeend', `<option>${esc(b)}</option>`));
   renderTop5(); renderRank(); renderEtfs(); renderExcluded();
 }).catch(e => { $('#meta').textContent = '데이터를 불러오지 못했습니다: ' + e; });
+fetch('data/schedule.json', {cache: 'no-store'}).then(r => r.ok ? r.json() : null).then(s => {
+  if (!s) return;
+  const el = $('#sched'); el.style.display = '';
+  const h = t => { const [a, b] = t.split(':'); return (+a >= 12 ? '오후 ' + (+a > 12 ? +a - 12 : 12) : '오전 ' + (+a)) + '시' + (+b ? ' ' + (+b) + '분' : ''); };
+  if (s.status !== 'fixed') {
+    el.innerHTML = `<b>갱신 시각 측정 중</b> · 월·화 이틀간 운용사별 공개 시각을 재서 수요일 오전에 확정합니다. 그 전까지는 평일 ${h(s.evening)}, ${h(s.morning)}에 갱신합니다.`;
+    return;
+  }
+  const list = a => (a && a.length) ? a.join('·') : '없음';
+  el.innerHTML = `<b>평일 ${h(s.evening)}, ${h(s.morning)}에 갱신</b> — 모든 운용사의 최신 파일은 <b>${s.all_ready_when === 'morning' ? '다음 날 ' : ''}${h(s.all_ready)} 이후</b>에 보면 반영돼 있습니다.
+    <div class="note" style="margin-top:4px">저녁 공개: ${list(s.evening_brands)} · 아침 공개: ${list(s.morning_brands)}${s.unseen && s.unseen.length ? ' · 측정 안 됨: ' + s.unseen.join('·') : ''} (${esc(s.decided_at)} 확정)</div>`;
+}).catch(() => {});
 fetch('data/publish_log.csv', {cache: 'no-store'}).then(r => r.ok ? r.text() : '').then(t => t && renderPublish(t)).catch(() => {});
 
 $('#moreBtn').onclick = () => { shown += 30; renderRank(); };

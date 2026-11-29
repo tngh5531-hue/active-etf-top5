@@ -27,13 +27,15 @@ ETF 목록은 네이버 증권 ETF 목록에서 이름에 '액티브'가 들어�
 
 ## 자동 갱신 (이 Mac에서 실행)
 TIGER·RISE·KODEX 사이트가 GitHub 서버(해외)의 접속을 막아서, 수집은 Mac에서 돌리고 결과만 GitHub에 올립니다.
-- `scripts/run_monitor.sh`가 새 파일 게시를 감지하면 바로 `scripts/run_update.sh` 실행 (build.py → push)
-- 안전망: 평일 19:30, 08:40 고정 실행 (launchd `com.activeetf.update`)
-- `scripts/recheck.sh`: 1시간마다, 운용사 사이트 접속 실패로 네이버 대체 중인 ETF가 있으면 재시도 (launchd `com.activeetf.recheck`)
-- `scripts/run_monitor.sh`: 15분마다 깨어나 평일 15:30–24:00, 06:00–09:00에만 운용사별 파일 게시 시각 기록
-  (launchd `com.activeetf.monitor`). 요약은 `python3 monitor.py --report`
-- 로그: `logs/update.log`, `logs/monitor.log`
-- 예약 설정 파일: `~/Library/LaunchAgents/com.activeetf.*.plist`
+Mac에서 도는 일반 스크립트라 Claude 토큰은 쓰지 않습니다.
+
+- `scripts/run_update.sh`: 평일 오후 1번, 오전 1번 `build.py` 실행 후 push (launchd `com.activeetf.update`).
+  처음엔 19:30·08:40, 12/2(수) 09:05에 측정 결과로 확정 (`docs/data/schedule.json`, 사이트 맨 위에 표시)
+- `scripts/run_monitor.sh`: 11/30 15:30 ~ 12/2 09:00, 15분마다 운용사별 새 파일 게시 시각 기록
+  (launchd `com.activeetf.monitor`, `docs/data/publish_log.csv`). 요약 `python3 monitor.py --report`
+- `scripts/finalize.sh` → `scripts/finalize_schedule.py`: 12/2 09:05 한 번 실행. 갱신 시각 확정, 측정 종료
+- `scripts/recheck.sh`: 1시간마다, 운용사 사이트 접속 실패로 네이버 데이터로 대체 중인 ETF가 있으면 재시도
+- 로그: `logs/`. 예약 설정: `~/Library/LaunchAgents/com.activeetf.*.plist`
 - 코스피200 기준 데이터를 못 받으면 사이트를 갱신하지 않고 이전 데이터를 둡니다.
 
 ## 로컬 실행

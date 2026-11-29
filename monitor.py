@@ -2,8 +2,8 @@
 
 Checks one representative ETF per manager; when its file date changes, appends a
 row to docs/data/publish_log.csv (observed time KST, brand, new file date).
-Run every 15 minutes after the close (scripts/run_monitor.sh); exit code 10 means a
-manager posted a new file, and the caller then rebuilds the site.
+Run every 15 minutes after the close and early morning (scripts/run_monitor.sh);
+scripts/finalize_schedule.py turns the log into fixed daily update times.
 `python3 monitor.py --report` summarises observed publish times per manager.
 """
 import csv
@@ -84,4 +84,4 @@ if __name__ == "__main__":
     if "--report" in sys.argv:
         report()
     else:
-        sys.exit(10 if check() else 0)  # 10 = new file published -> caller rebuilds
+        check()
