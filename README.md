@@ -1,0 +1,38 @@
+# 액티브 ETF 상위 5종목 · 겹침 순위
+
+국내주식형 액티브 ETF(채권·레버리지·인버스·커버드콜·해외주식형·지수형·원자재 제외)의 비중 상위 5종목을 모으고,
+여러 ETF의 상위 5위에 가장 많이 들어간 종목을 순위로 보여주는 정적 사이트입니다.
+
+- 사이트: `docs/index.html` (GitHub Pages, `main` 브랜치 `/docs` 폴더)
+- 데이터: `docs/data/latest.json`, 기준일별 `docs/data/history/YYYYMMDD.json`
+
+## 대상 ETF
+이름에 '액티브'가 들어간 국내 상장 ETF 중 채권·레버리지·인버스·커버드콜·해외주식형·원자재, 코스피/200 이름의 지수형을 뺍니다.
+그리고 코스피200과 포트폴리오가 40% 이상 겹치는 ETF(종목별 min(ETF 비중, 지수 비중)의 합)는 지수 추종형으로 보고 뺍니다. 기준은 `build.py`의 `MAX_INDEX_OVERLAP`.
+코스닥 액티브는 포함합니다.
+
+## 순위 규칙
+1. ETF마다 현금·선물·다른 ETF·해외종목을 뺀 비중 상위 5개 국내 주식
+2. 그 종목을 상위 5위에 담은 ETF 수가 많은 순
+3. 같으면 그 ETF들의 비중 합계가 큰 순
+
+## 데이터 출처
+| 운용사 | 출처 |
+|---|---|
+| KODEX, KoAct, TIGER, ACE, RISE, SOL, TIME | 각 운용사 홈페이지 구성종목(PDF) |
+| 그 외 | 네이버 증권 상위 10종목 (지연 가능) |
+
+ETF 목록은 네이버 증권 ETF 목록에서 이름에 '액티브'가 들어간 것을 걸러 씁니다.
+해외 종목 ISIN은 OpenFIGI로 티커로 바꾸고 `docs/data/isin_map.json`에 캐시합니다.
+
+## 자동 갱신
+- `.github/workflows/update.yml`: 평일 19:30, 다음날 08:30 KST에 `build.py` 실행 후 커밋
+- `.github/workflows/monitor.yml`: 운용사별 파일 게시 시각 측정용(임시). 결과는 `docs/data/publish_log.csv`,
+  요약은 `python3 monitor.py --report`
+
+## 로컬 실행
+```bash
+python3 build.py
+python3 -m http.server -d docs 8000
+```
+외부 패키지 없이 Python 표준 라이브러리만 씁니다.

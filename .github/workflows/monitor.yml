@@ -1,0 +1,35 @@
+name: Measure publish times
+
+# Temporary: runs every 15 min on weekdays 15:30-24:00 KST and 06:00-09:00 KST
+# to record when each manager posts a new holdings file. Disable once enough data is in.
+on:
+  schedule:
+    - cron: "30,45 6 * * 1-5"         # 15:30, 15:45 KST
+    - cron: "*/15 7-14 * * 1-5"       # 16:00-23:45 KST
+    - cron: "*/15 21-23 * * 0-4"      # 06:00-08:45 KST (next morning)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data-commit
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python monitor.py
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/data/publish_log.csv docs/data/publish_state.json
+          git diff --cached --quiet || git commit -m "publish-log: $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M') KST"
+          git pull --rebase && git push
