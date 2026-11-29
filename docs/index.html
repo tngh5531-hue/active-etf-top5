@@ -191,8 +191,8 @@ function renderEtfs() {
 }
 
 function renderPublish(csv) {
-  const rows = csv.trim().split('\n').slice(1).map(l => l.split(','))
-    .map(([t, b, f, p]) => ({t, b, f, p}));
+  const rows = csv.trim().split(/\r?\n/).slice(1).filter(l => l.includes(',')).map(l => l.split(','))
+    .map(([t, b, f, p]) => ({t, b, f, p: (p || '').trim()}));
   const last = {}, firsts = {};
   rows.forEach(r => {
     last[r.b] = r;
@@ -202,7 +202,7 @@ function renderPublish(csv) {
   $('#pubTable').innerHTML = `<tr><th>운용사</th><th>현재 최신 파일 기준일</th><th>그 파일을 처음 발견한 시각</th><th>지금까지 관측된 게시 시각</th></tr>` +
     brands.map(b => {
       const r = last[b];
-      if (!r) return `<tr><td>${b}</td><td colspan="3" class="muted">측정 전</td></tr>`;
+      if (!r) return `<tr><td><b>${b}</b></td><td colspan="3" class="muted">11/30(월) 15:30부터 측정</td></tr>`;
       const seen = r.p ? esc(r.t) : '<span class="muted">측정 시작 전에 이미 올라와 있음</span>';
       return `<tr><td><b>${b}</b></td><td>${fd(r.f)}</td><td>${seen}</td><td class="muted">${(firsts[b] || []).slice(-5).join(', ') || '-'}</td></tr>`;
     }).join('');
@@ -237,7 +237,7 @@ fetch('data/schedule.json', {cache: 'no-store'}).then(r => r.ok ? r.json() : nul
   el.innerHTML = `<b>평일 ${h(s.evening)}, ${h(s.morning)}에 갱신</b> — 모든 운용사의 최신 파일은 <b>${s.all_ready_when === 'morning' ? '다음 날 ' : ''}${h(s.all_ready)} 이후</b>에 보면 반영돼 있습니다.
     <div class="note" style="margin-top:4px">저녁 공개: ${list(s.evening_brands)} · 아침 공개: ${list(s.morning_brands)}${s.unseen && s.unseen.length ? ' · 측정 안 됨: ' + s.unseen.join('·') : ''} (${esc(s.decided_at)} 확정)</div>`;
 }).catch(() => {});
-fetch('data/publish_log.csv', {cache: 'no-store'}).then(r => r.ok ? r.text() : '').then(t => t && renderPublish(t)).catch(() => {});
+fetch('data/publish_log.csv', {cache: 'no-store'}).then(r => r.ok ? r.text() : '').then(t => renderPublish(t || 'h')).catch(() => renderPublish('h'));
 
 $('#moreBtn').onclick = () => { shown += 30; renderRank(); };
 ['#q', '#brand', '#sort'].forEach(s => $(s).addEventListener('input', renderEtfs));
