@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Daily collection on this Mac (Korean IP: every manager site is reachable).
-# Invoked by launchd (com.activeetf.update); logs to logs/update.log
+# Invoked by launchd (com.activeetf.update) on weekdays at 19:30; logs to logs/update.log
 export PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin
 cd "$(dirname "$0")/.." || exit 1
 echo "=== $(date '+%Y-%m-%d %H:%M:%S') update start"
