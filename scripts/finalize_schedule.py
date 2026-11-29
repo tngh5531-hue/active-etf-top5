@@ -30,8 +30,10 @@ def round_up(t, minutes=5):
 
 
 def main(dry=False):
-    with open(LOG) as f:
-        rows = [r for r in csv.DictReader(f) if r["previous"]]
+    rows = []
+    if os.path.exists(LOG):  # no log (Mac was off all week): keep the default times
+        with open(LOG) as f:
+            rows = [r for r in csv.DictReader(f) if r["previous"].strip()]
     evening, morning = {}, {}
     for r in rows:
         t = datetime.strptime(r["observed_kst"], "%Y-%m-%d %H:%M")
