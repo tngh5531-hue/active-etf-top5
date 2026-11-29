@@ -110,6 +110,10 @@ def main():
                 refs[nm] = sources.Tiger().get(tk)["holdings"]
             except Exception as ex:
                 print("index ref failed", nm, ex, file=sys.stderr)
+        if not refs.get("코스피200"):
+            # Without the KOSPI200 portfolio the index-hugging filter cannot run:
+            # publish nothing rather than an unfiltered ranking.
+            sys.exit("ABORT: KOSPI200 reference holdings unavailable; keeping previous data")
         os.makedirs(os.path.dirname(cache_path), exist_ok=True)
         with open(cache_path, "w", encoding="utf-8") as f:
             json.dump([etfs, refs], f, ensure_ascii=False)
