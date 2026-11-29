@@ -2,8 +2,9 @@
 
 Checks one representative ETF per manager; when its file date changes, appends a
 row to docs/data/publish_log.csv (observed time KST, brand, new file date).
-Run every 15 minutes after the close; afterwards `python3 monitor.py --report`
-summarises the earliest observed publish time per manager.
+Run every 15 minutes after the close (scripts/run_monitor.sh); exit code 10 means a
+manager posted a new file, and the caller then rebuilds the site.
+`python3 monitor.py --report` summarises observed publish times per manager.
 """
 import csv
 import json
@@ -36,6 +37,8 @@ def probes():
 
 
 def check():
+    """Returns True when a manager posted a new file since the last check."""
+    published = False
     state = {}
     if os.path.exists(STATE):
         with open(STATE) as f:
@@ -56,9 +59,12 @@ def check():
             if fdate and fdate != state.get(brand):
                 w.writerow([ts, brand, fdate, state.get(brand, "")])
                 print(ts, brand, state.get(brand), "->", fdate)
+                if state.get(brand):
+                    published = True
                 state[brand] = fdate
     with open(STATE, "w") as f:
         json.dump(state, f, indent=1)
+    return published
 
 
 def report():
@@ -75,4 +81,7 @@ def report():
 
 
 if __name__ == "__main__":
-    report() if "--report" in sys.argv else check()
+    if "--report" in sys.argv:
+        report()
+    else:
+        sys.exit(10 if check() else 0)  # 10 = new file published -> caller rebuilds

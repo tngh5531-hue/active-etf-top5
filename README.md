@@ -27,7 +27,9 @@ ETF 목록은 네이버 증권 ETF 목록에서 이름에 '액티브'가 들어�
 
 ## 자동 갱신 (이 Mac에서 실행)
 TIGER·RISE·KODEX 사이트가 GitHub 서버(해외)의 접속을 막아서, 수집은 Mac에서 돌리고 결과만 GitHub에 올립니다.
-- `scripts/run_update.sh`: 평일 19:30에 `build.py` 실행 후 push (launchd `com.activeetf.update`)
+- `scripts/run_monitor.sh`가 새 파일 게시를 감지하면 바로 `scripts/run_update.sh` 실행 (build.py → push)
+- 안전망: 평일 19:30, 08:40 고정 실행 (launchd `com.activeetf.update`)
+- `scripts/recheck.sh`: 1시간마다, 운용사 사이트 접속 실패로 네이버 대체 중인 ETF가 있으면 재시도 (launchd `com.activeetf.recheck`)
 - `scripts/run_monitor.sh`: 15분마다 깨어나 평일 15:30–24:00, 06:00–09:00에만 운용사별 파일 게시 시각 기록
   (launchd `com.activeetf.monitor`). 요약은 `python3 monitor.py --report`
 - 로그: `logs/update.log`, `logs/monitor.log`

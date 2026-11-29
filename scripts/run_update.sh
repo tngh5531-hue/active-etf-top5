@@ -1,11 +1,20 @@
 #!/bin/zsh
-# Daily collection on this Mac (Korean IP: every manager site is reachable).
-# Invoked by launchd (com.activeetf.update) on weekdays at 19:30; logs to logs/update.log
+# Collect holdings, rebuild the ranking and push to GitHub (Pages serves docs/).
+# Called by launchd (com.activeetf.update: weekdays 19:30 and 08:40 as a safety net),
+# by run_monitor.sh when a manager posts a new file, and by recheck.sh.
 export PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin
 cd "$(dirname "$0")/.." || exit 1
-echo "=== $(date '+%Y-%m-%d %H:%M:%S') update start"
+LOCK=.update.lock
+if ! mkdir "$LOCK" 2>/dev/null; then
+  # stale lock (older than 30 min) from a crashed run is cleared
+  if [ -n "$(find "$LOCK" -maxdepth 0 -mmin +30)" ]; then rmdir "$LOCK"; mkdir "$LOCK"; else echo "update already running"; exit 0; fi
+fi
+trap 'rmdir "$LOCK" 2>/dev/null' EXIT
+{
+echo "=== $(date '+%Y-%m-%d %H:%M:%S') update start ($1)"
 git pull -q --rebase || echo "git pull failed"
-if /usr/bin/python3 build.py; then
+if /usr/bin/python3 build.py 2> logs/build_last.log; then
+  tail -2 logs/build_last.log
   git add docs/data
   if ! git diff --cached --quiet; then
     git commit -q -m "data: $(date '+%Y-%m-%d %H:%M') KST (Mac)"
@@ -14,6 +23,8 @@ if /usr/bin/python3 build.py; then
     echo "no change"
   fi
 else
+  tail -3 logs/build_last.log
   echo "build failed; previous data kept"
 fi
 echo "=== $(date '+%Y-%m-%d %H:%M:%S') update end"
+} >> logs/update.log 2>&1

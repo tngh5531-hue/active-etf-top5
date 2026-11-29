@@ -69,6 +69,12 @@
   <div class="meta" id="meta">불러오는 중…</div>
 
   <section>
+    <h2>운용사별 구성종목 파일 반영 현황</h2>
+    <div class="note" style="margin-bottom:10px">평일 장 마감 후(15:30~24:00)와 다음 날 아침(06:00~09:00)에 15분마다 운용사 사이트를 확인해, 새 파일이 올라오면 바로 이 사이트를 갱신합니다. 아래는 운용사별로 최근 새 파일을 처음 발견한 시각입니다.</div>
+    <div class="scroll"><table id="pubTable"></table></div>
+  </section>
+
+  <section>
     <h2>가장 많이 겹치는 종목 TOP 5</h2>
     <div class="top5" id="top5"></div>
     <div class="detail" id="detail"></div>
@@ -107,6 +113,7 @@
       <li>ETF마다 운용사가 공개한 구성종목(PDF)에서 현금·선물·다른 ETF·해외종목을 빼고, 비중 상위 5개 <b>국내 주식</b>만 뽑습니다.</li>
       <li>겹침 순위는 그 종목을 상위 5위 안에 담은 ETF 수로 정합니다. 수가 같으면 그 ETF들이 담은 <b>비중 합계</b>가 큰 종목이 앞입니다.</li>
       <li>전일 대비는 직전 기준일 파일과 비교한 편입 ETF 수 변화입니다.</li>
+      <li>갱신: 운용사가 새 파일을 올리면 15분 안에 감지해 다시 계산합니다. 놓친 경우를 대비해 평일 19:30, 08:40에도 한 번씩 갱신합니다.</li>
       <li>KODEX·TIGER·KoAct·ACE·RISE·SOL·TIME은 운용사에서 직접 받습니다. 나머지는 네이버 증권의 상위 10종목을 쓰며, 기준일이 늦을 수 있습니다.</li>
       <li>투자 권유가 아닌 참고 자료입니다.</li>
     </ul>
@@ -182,6 +189,24 @@ function renderEtfs() {
     }).join('');
 }
 
+function renderPublish(csv) {
+  const rows = csv.trim().split('\n').slice(1).map(l => l.split(','))
+    .map(([t, b, f, p]) => ({t, b, f, p}));
+  const last = {}, firsts = {};
+  rows.forEach(r => {
+    last[r.b] = r;
+    if (r.p) (firsts[r.b] = firsts[r.b] || []).push(r.t.slice(11));
+  });
+  const brands = ['KODEX', 'TIGER', 'KoAct', 'RISE', 'ACE', 'SOL', 'TIME'];
+  $('#pubTable').innerHTML = `<tr><th>운용사</th><th>현재 최신 파일 기준일</th><th>그 파일을 처음 발견한 시각</th><th>지금까지 관측된 게시 시각</th></tr>` +
+    brands.map(b => {
+      const r = last[b];
+      if (!r) return `<tr><td>${b}</td><td colspan="3" class="muted">측정 전</td></tr>`;
+      const seen = r.p ? esc(r.t) : '<span class="muted">측정 시작 전에 이미 올라와 있음</span>';
+      return `<tr><td><b>${b}</b></td><td>${fd(r.f)}</td><td>${seen}</td><td class="muted">${(firsts[b] || []).slice(-5).join(', ') || '-'}</td></tr>`;
+    }).join('');
+}
+
 function renderExcluded() {
   const ex = D.excluded || [];
   $('#exCount').textContent = ex.length + '개';
@@ -199,6 +224,7 @@ fetch('data/latest.json', {cache: 'no-store'}).then(r => r.json()).then(d => {
   [...new Set(d.etfs.map(e => e.brand))].sort().forEach(b => $('#brand').insertAdjacentHTML('beforeend', `<option>${esc(b)}</option>`));
   renderTop5(); renderRank(); renderEtfs(); renderExcluded();
 }).catch(e => { $('#meta').textContent = '데이터를 불러오지 못했습니다: ' + e; });
+fetch('data/publish_log.csv', {cache: 'no-store'}).then(r => r.ok ? r.text() : '').then(t => t && renderPublish(t)).catch(() => {});
 
 $('#moreBtn').onclick = () => { shown += 30; renderRank(); };
 ['#q', '#brand', '#sort'].forEach(s => $(s).addEventListener('input', renderEtfs));
