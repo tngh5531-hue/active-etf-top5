@@ -25,10 +25,14 @@
 ETF 목록은 네이버 증권 ETF 목록에서 이름에 '액티브'가 들어간 것을 걸러 씁니다.
 해외 종목 ISIN은 OpenFIGI로 티커로 바꾸고 `docs/data/isin_map.json`에 캐시합니다.
 
-## 자동 갱신
-- `.github/workflows/update.yml`: 평일 19:30, 다음날 08:30 KST에 `build.py` 실행 후 커밋
-- `.github/workflows/monitor.yml`: 운용사별 파일 게시 시각 측정용(임시). 결과는 `docs/data/publish_log.csv`,
-  요약은 `python3 monitor.py --report`
+## 자동 갱신 (이 Mac에서 실행)
+TIGER·RISE·KODEX 사이트가 GitHub 서버(해외)의 접속을 막아서, 수집은 Mac에서 돌리고 결과만 GitHub에 올립니다.
+- `scripts/run_update.sh`: 평일 19:30, 08:30에 `build.py` 실행 후 push (launchd `com.activeetf.update`)
+- `scripts/run_monitor.sh`: 15분마다 깨어나 평일 15:30–24:00, 06:00–09:00에만 운용사별 파일 게시 시각 기록
+  (launchd `com.activeetf.monitor`). 요약은 `python3 monitor.py --report`
+- 로그: `logs/update.log`, `logs/monitor.log`
+- 예약 설정 파일: `~/Library/LaunchAgents/com.activeetf.*.plist`
+- 코스피200 기준 데이터를 못 받으면 사이트를 갱신하지 않고 이전 데이터를 둡니다.
 
 ## 로컬 실행
 ```bash

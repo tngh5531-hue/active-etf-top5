@@ -1,11 +1,8 @@
 name: Update data
 
 on:
-  schedule:
-    # GitHub cron is UTC. 10:30 UTC = 19:30 KST, 23:30 UTC = 08:30 KST next morning (Mon-Fri KST)
-    # These times are provisional: adjust after reviewing docs/data/publish_log.csv.
-    - cron: "30 10 * * 1-5"
-    - cron: "30 23 * * 0-4"
+  # Scheduled runs moved to the owner's Mac (scripts/run_update.sh via launchd):
+  # TIGER/RISE/KODEX block GitHub's overseas runners. Manual runs still possible.
   workflow_dispatch:
 
 permissions:
