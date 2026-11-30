@@ -98,6 +98,16 @@
     <div class="detail" id="flowDetail"></div>
   </section>
 
+  <section id="btSec">
+    <h2>매수 후 수익률 검증</h2>
+    <div class="note" id="btNote" style="margin-bottom:12px">불러오는 중…</div>
+    <div class="scroll"><table id="btSum"></table></div>
+    <div class="flowctl" style="margin-top:16px">
+      <div class="tabs" id="btKind" style="margin:0"><button data-k="1w" class="on">1주 매수 상위</button><button data-k="1d">당일 매수 상위</button></div>
+    </div>
+    <div class="scroll"><table id="btList"></table></div>
+  </section>
+
   <section>
     <h2>운용사별 구성종목 파일 반영 현황</h2>
     <div class="note" style="margin-bottom:10px">11/30(월)~12/2(수) 오전, 매일 06:00~24:00에 15분마다 운용사 사이트를 확인해 새 파일이 처음 보인 시각을 기록했습니다. 이 기록으로 위의 갱신 시각을 정합니다.</div>
@@ -368,6 +378,32 @@ $('#fPeriod').onclick = e => { const b = e.target.closest('button'); if (!b) ret
   $('#fPeriod').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); renderFlows(); };
 ['#fSector', '#fSort', '#fMulti'].forEach(q => $(q).addEventListener('change', () => { fShown = 30; renderFlows(); }));
 $('#flowMore').onclick = () => { fShown += 30; renderFlows(); };
+// ---------------- backtest: returns after the managers' buying
+let B = null, btK = '1w';
+const rS = n => n == null ? '<span class="muted">대기</span>' : `<span class="${cls(n)}">${sgn(n)}${n.toFixed(2)}%</span>`;
+function renderBt() {
+  const kn = {'1w': '1주 매수 상위', '1d': '당일 매수 상위'};
+  $('#btSum').innerHTML = `<tr><th>신호</th><th>기간</th><th class="num">평균 수익률</th><th class="num">코스피200</th><th class="num">코스닥150</th><th class="num">코스피200보다 높았던 비율</th><th class="num">오른 비율</th><th class="num">표본</th></tr>` +
+    ['1w', '1d'].flatMap(k => ['1', '5'].map(h => {
+      const x = (B.summary[k] || {})[h];
+      if (!x) return `<tr><td>${kn[k]}</td><td>${h}거래일 후</td><td colspan="6" class="muted">데이터 부족</td></tr>`;
+      return `<tr><td><b>${kn[k]}</b></td><td>${h}거래일 후</td><td class="num"><b>${rS(x.avg)}</b></td><td class="num">${rS(x.bench_kospi200)}</td><td class="num">${rS(x.bench_kosdaq150)}</td>
+        <td class="num">${x.beat_kospi200_pct}%</td><td class="num">${x.up_pct}%</td><td class="num">${x.n_dates}일 · ${x.n_picks}종목</td></tr>`;
+    })).join('');
+  const sigs = B.signals.filter(x => x.kind === btK);
+  $('#btList').innerHTML = `<tr><th>파일 날짜</th><th>매수 상위 ${B.top}종목 (1일 후 / 5일 후)</th><th class="num">코스피200 1일 / 5일</th></tr>` +
+    sigs.map(x => `<tr><td style="white-space:nowrap">${fd(x.date)}</td>
+      <td><div class="chips">${x.picks.map(p => `<span class="chip" title="${esc(p.sector)} · 순매수 ${eokS(p.net)} · 산 ETF ${p.buyers}">${esc(p.name)} <b>${rS(p.ret['1'])}</b> / <b>${rS(p.ret['5'])}</b></span>`).join('') || '<span class="muted">조건에 맞는 종목 없음</span>'}</div></td>
+      <td class="num" style="white-space:nowrap">${rS(x.bench['코스피200']['1'])} / ${rS(x.bench['코스피200']['5'])}</td></tr>`).join('');
+}
+fetch('data/backtest.json', {cache: 'no-store'}).then(r => r.ok ? r.json() : null).then(d => {
+  if (!d || !d.signals || !d.signals.length) { $('#btNote').textContent = '검증 데이터를 준비 중입니다.'; return; }
+  B = d;
+  $('#btNote').innerHTML = `각 파일 날짜 D마다 매니저 순매수(시총 대비)가 가장 큰 ${d.top}종목(${d.min_buyers}개 이상 ETF가 산 종목)을 골라, <b>D일 종가에 샀다고 가정</b>했을 때 1거래일·5거래일 뒤 수익률입니다. 같은 기간 코스피200·코스닥150(KODEX ETF)과 비교합니다. 아직 표본이 작으니 참고용으로만 보세요. 날짜가 쌓일수록 매일 자동으로 갱신됩니다.`;
+  renderBt();
+}).catch(e => { $('#btNote').textContent = '검증 데이터를 불러오지 못했습니다: ' + e; });
+$('#btKind').onclick = e => { const b = e.target.closest('button'); if (!b) return; btK = b.dataset.k;
+  $('#btKind').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); if (B) renderBt(); };
 </script>
 </body>
 </html>

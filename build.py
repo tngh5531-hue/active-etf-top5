@@ -11,7 +11,7 @@ import re
 import sys
 import traceback
 
-from scraper import sources, flows, leaders, market
+from scraper import sources, flows, leaders, market, backtest
 import backfill
 from scraper.net import fetch, fetch_json, now_kst
 from scraper.normalize import Normalizer, is_stock, name_key, ISIN, KR_ISIN
@@ -314,7 +314,14 @@ def main():
     except Exception:
         traceback.print_exc()
     info = market.universe()
-    stocks, sectors, cal = leaders.compute(etfs, start, info, market.closes)
+    stocks, sectors, cal, raw = leaders.compute(etfs, start, info, market.closes)
+    try:
+        bt = backtest.run(cal, raw, market.closes)
+        bt["generated_at"] = out["generated_at"]
+        with open(os.path.join(OUT_DIR, "backtest.json"), "w", encoding="utf-8") as f:
+            json.dump(bt, f, ensure_ascii=False, separators=(",", ":"))
+    except Exception:
+        traceback.print_exc()
     stocks = [x for x in stocks if max(abs(v) for v in x["net"].values()) >= 0.1]
     stocks.sort(key=lambda x: -(x["pct"]["1w"] or 0))
     with open(os.path.join(OUT_DIR, "flows.json"), "w", encoding="utf-8") as f:

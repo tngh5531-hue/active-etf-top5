@@ -14,7 +14,7 @@ WEEK = 5  # trading days
 def compute(etfs, start_label, info, price_fn):
     """etfs: kept ETFs (ticker, name, aum, source). info: market.universe().
 
-    Returns (stocks, sectors, calendar).
+    Returns (stocks, sectors, calendar, raw) where raw = (daily, per_etf, info) for backtest.
     """
     daily = collections.defaultdict(lambda: collections.defaultdict(float))       # key -> label -> net
     per_etf = collections.defaultdict(lambda: collections.defaultdict(dict))      # key -> ticker -> label -> net
@@ -38,7 +38,7 @@ def compute(etfs, start_label, info, price_fn):
             first_last[k][e["ticker"]] = (q0, q1, w0, w1)
     cal = sorted(calendar)
     if not cal:
-        return [], [], []
+        return [], [], [], None
     windows = {"1d": set(cal[-1:]), "1w": set(cal[-WEEK:]), "1m": set(cal)}
     names = {e["ticker"]: e["name"] for e in etfs}
 
@@ -103,4 +103,4 @@ def compute(etfs, start_label, info, price_fn):
                 "ret_1m": round(g["ret_w"] / g["ret_cap"], 1) if g["ret_cap"] else None}
                for name, g in sec.items()]
     sectors.sort(key=lambda x: -x["net"]["1w"])
-    return stocks, sectors, cal
+    return stocks, sectors, cal, (daily, per_etf, info)
