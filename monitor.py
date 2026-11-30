@@ -1,12 +1,15 @@
 """Record when each manager publishes a new holdings file.
 
-Checks one representative ETF per manager; when its file date changes, appends a
-row to docs/data/publish_log.csv (observed time KST, brand, new file date).
+Checks one representative ETF per manager. Managers label files differently (some by the
+next trading day, some by the trade date), so a publish is detected by the file CONTENT
+changing (top holdings and weights), not by the label. Each change appends a row to
+docs/data/publish_log.csv (observed time KST, brand, file label, previous label, kind).
 Run every 15 minutes after the close and early morning (scripts/run_monitor.sh);
 scripts/finalize_schedule.py turns the log into fixed daily update times.
 `python3 monitor.py --report` summarises observed publish times per manager.
 """
 import csv
+import hashlib
 import json
 import os
 import sys
@@ -36,6 +39,11 @@ def probes():
     ]
 
 
+def signature(rows):
+    top = [(r.get("id"), r.get("name"), r.get("w")) for r in rows[:15]]
+    return hashlib.sha1(json.dumps(top, ensure_ascii=False).encode()).hexdigest()[:12]
+
+
 def check():
     """Returns True when a manager posted a new file since the last check."""
     published = False
@@ -47,21 +55,29 @@ def check():
     os.makedirs(os.path.dirname(LOG), exist_ok=True)
     ts = now_kst().strftime("%Y-%m-%d %H:%M")
     with open(LOG, "a", newline="") as f:
-        w = csv.writer(f)
+        w = csv.writer(f, lineterminator="\n")
         if new_log:
-            w.writerow(["observed_kst", "brand", "file_date", "previous"])
+            w.writerow(["observed_kst", "brand", "file_date", "previous", "kind"])
         for brand, fn in probes():
             try:
-                fdate = fn()["file_date"]
+                r = fn()
             except Exception as e:
                 print(brand, "error", e, file=sys.stderr)
                 continue
-            if fdate and fdate != state.get(brand):
-                w.writerow([ts, brand, fdate, state.get(brand, "")])
-                print(ts, brand, state.get(brand), "->", fdate)
-                if state.get(brand):
-                    published = True
-                state[brand] = fdate
+            if not r["holdings"]:
+                continue
+            cur = {"date": r["file_date"] or "", "sig": signature(r["holdings"])}
+            old = state.get(brand)
+            if isinstance(old, str):  # old format: date only
+                old = {"date": old, "sig": None}
+            if old is None:
+                w.writerow([ts, brand, cur["date"], "", "baseline"])
+            elif cur["sig"] != old.get("sig") and old.get("sig"):
+                kind = "new-label" if cur["date"] != old["date"] else "same-label"
+                w.writerow([ts, brand, cur["date"], old["date"], kind])
+                print(ts, brand, old["date"], "->", cur["date"], kind)
+                published = True
+            state[brand] = cur
     with open(STATE, "w") as f:
         json.dump(state, f, indent=1)
     return published
