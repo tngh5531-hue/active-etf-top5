@@ -12,6 +12,9 @@
 코스닥 액티브는 포함합니다.
 
 ## 순위 규칙
+**시총 대비 매입 (기본)**: 액티브 ETF 운용규모 × 종목 비중을 모두 더한 추정 매입액 ÷ 종목 시가총액. 2개 이상 ETF의 상위 5위에 든 종목만 (`MIN_TOP5_FOR_MCAP`).
+
+**편입 ETF 수**:
 1. ETF마다 현금·선물·다른 ETF·해외종목을 뺀 비중 상위 5개 국내 주식
 2. 그 종목을 상위 5위에 담은 ETF 수가 많은 순
 3. 같으면 그 ETF들의 비중 합계가 큰 순
@@ -31,9 +34,10 @@ Mac에서 도는 일반 스크립트라 Claude 토큰은 쓰지 않습니다.
 
 - `scripts/run_update.sh`: 평일 오후 1번, 오전 1번 `build.py` 실행 후 push (launchd `com.activeetf.update`).
   처음엔 19:30·08:40, 12/2(수) 09:05에 측정 결과로 확정 (`docs/data/schedule.json`, 사이트 맨 위에 표시)
-- `scripts/run_monitor.sh`: 11/30 15:30 ~ 12/2 09:00, 15분마다 운용사별 새 파일 게시 시각 기록
+- `scripts/run_monitor.sh`: 11/30 15:30 ~ 12/2 09:00, 15분마다 운용사별 새 파일 게시 시각 기록 (파일 날짜 표기가 운용사마다 달라서, 파일 내용이 바뀐 시점으로 판단)
   (launchd `com.activeetf.monitor`, `docs/data/publish_log.csv`). 요약 `python3 monitor.py --report`
 - `scripts/finalize.sh` → `scripts/finalize_schedule.py`: 12/2 09:05 한 번 실행. 갱신 시각 확정, 측정 종료
+- `scripts/check_requests.sh`: 5분마다, 사이트의 '지금 업데이트 요청' 버튼으로 저장소 주인이 연 "update" 이슈가 있으면 업데이트 후 이슈를 닫음 (launchd `com.activeetf.requests`)
 - `scripts/recheck.sh`: 1시간마다, 운용사 사이트 접속 실패로 네이버 데이터로 대체 중인 ETF가 있으면 재시도
 - 로그: `logs/`. 예약 설정: `~/Library/LaunchAgents/com.activeetf.*.plist`
 - 코스피200 기준 데이터를 못 받으면 사이트를 갱신하지 않고 이전 데이터를 둡니다.

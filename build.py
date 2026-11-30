@@ -12,7 +12,7 @@ import sys
 import traceback
 
 from scraper import sources
-from scraper.net import fetch, now_kst
+from scraper.net import fetch, fetch_json, now_kst
 from scraper.normalize import Normalizer, is_stock, name_key, ISIN, KR_ISIN
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -32,6 +32,7 @@ MIN_KR_SHARE = 0.5
 # An ETF whose overlap is at or above this % mostly mirrors the large-cap index and is excluded.
 # (KOSDAQ150 overlap is computed for reference only: KOSDAQ active ETFs stay in by request.)
 MAX_INDEX_OVERLAP = 40.0
+MIN_TOP5_FOR_MCAP = 2  # market-cap ranking only for stocks in the top 5 of at least this many ETFs
 INDEX_REFS = {"코스피200": "102110", "코스닥150": "232080"}  # TIGER 200 / TIGER 코스닥150 holdings  # drop ETFs whose stock holdings are mostly non-Korean
 EXCLUDE_NAME = re.compile(
     r"(채권|국고|국채|회사채|금융채|통안|전단채|크레딧|하이일드|금리|머니마켓|MMF|CD|KOFR|SOFR|"
@@ -72,6 +73,29 @@ def collect(etf):
         return r
     except Exception as e:
         return {"source": None, "file_date": None, "holdings": [], "note": "수집 실패: %s / %s" % (err, e)}
+
+
+_mcap_cache = {}
+
+
+def market_cap(code):
+    """Market cap in 억원 from Naver ('882조 7,921억' -> 8827921)."""
+    if code in _mcap_cache:
+        return _mcap_cache[code]
+    val = None
+    try:
+        d = fetch_json("https://m.stock.naver.com/api/stock/%s/integration" % code,
+                       headers={"User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)"}, gap=0.3)
+        for x in d.get("totalInfos") or []:
+            if x.get("code") == "marketValue":
+                txt = x["value"].replace(",", "")
+                jo = re.search(r"(\d+)조", txt)
+                eok = re.search(r"(\d+)억", txt)
+                val = (int(jo.group(1)) * 10000 if jo else 0) + (int(eok.group(1)) if eok else 0) or None
+    except Exception as ex:
+        print("market cap failed", code, ex, file=sys.stderr)
+    _mcap_cache[code] = val
+    return val
 
 
 def benchmark(ticker):
@@ -201,6 +225,13 @@ def main():
         e["top"] = top
         if not top and e["_all"] and not e.get("note"):
             e["note"] = "주식 없음 (ETF·파생 위주)"
+    # ---- estimated money each ETF has in each stock (AUM x weight), from all known holdings
+    held = collections.defaultdict(dict)  # key -> {ticker: (name, amount 억원, weight)}
+    for e in etfs:
+        for h in e["_all"]:
+            if is_stock(h) and h["key"].startswith("KR:"):
+                name, amt, w = held[h["key"]].get(e["ticker"], (e["name"], 0.0, 0.0))
+                held[h["key"]][e["ticker"]] = (name, amt + e["aum"] * h["w"] / 100.0, w + h["w"])
     for e in etfs + excluded:
         e.pop("_all", None)
 
@@ -217,6 +248,18 @@ def main():
         a["wsum"] = round(a["wsum"], 2)
         a["wavg"] = round(a["wsum"] / a["count"], 2)
         a["etfs"].sort(key=lambda x: -x["w"])
+
+    # ---- market-cap relative: estimated active-ETF money in the stock / its market cap
+    for a in ranking:
+        h = held.get(a["key"], {})
+        a["amount"] = round(sum(v[1] for v in h.values()), 1)        # 억원
+        a["holders"] = len(h)
+        a["mcap"] = market_cap(a["key"][3:])                        # 억원
+        a["own_pct"] = round(a["amount"] / a["mcap"] * 100, 3) if a["mcap"] else None
+        a["top_holders"] = sorted(({"name": v[0], "amount": round(v[1], 1), "w": round(v[2], 2)}
+                                   for v in h.values()), key=lambda x: -x["amount"])[:8]
+    ranking_mcap = sorted((a for a in ranking if a["count"] >= MIN_TOP5_FOR_MCAP and a["own_pct"] is not None),
+                          key=lambda a: -a["own_pct"])
 
     dates = collections.Counter(e["file_date"] for e in etfs if e["file_date"])
     newest = max(dates) if dates else None
@@ -242,6 +285,8 @@ def main():
         "date_counts": dict(dates),
         "max_index_overlap": MAX_INDEX_OVERLAP,
         "ranking": ranking,
+        "ranking_mcap": [a["key"] for a in ranking_mcap],
+        "min_top5_for_mcap": MIN_TOP5_FOR_MCAP,
         "etfs": etfs,
         "excluded": sorted(({"ticker": e["ticker"], "name": e["name"], "bench": e.get("bench"),
                              "overlap": e["overlap"], "source": e["source"]} for e in excluded),
