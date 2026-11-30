@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Hourly (launchd com.activeetf.recheck). Retries sites that were blocking us:
+# Every 4 hours (launchd com.activeetf.recheck). Retries sites that were blocking us:
 #  - ETFs shown via the Naver fallback because their manager site refused us (KODEX), or
 #  - ETFs whose month of share-count history is missing (KoAct backfill was blocked).
 # When the site answers normally again, runs a full update (which fills only missing days).

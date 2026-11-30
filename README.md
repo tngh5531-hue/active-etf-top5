@@ -46,7 +46,7 @@ Mac에서 도는 일반 스크립트라 Claude 토큰은 쓰지 않습니다.
   (launchd `com.activeetf.monitor`, `docs/data/publish_log.csv`). 요약 `python3 monitor.py --report`
 - `scripts/finalize.sh` → `scripts/finalize_schedule.py`: 12/2 09:05 한 번 실행. 갱신 시각 확정, 측정 종료
 - `scripts/check_requests.sh`: 5분마다, 사이트의 '지금 업데이트 요청' 버튼으로 저장소 주인이 연 "update" 이슈가 있으면 업데이트 후 이슈를 닫음 (launchd `com.activeetf.requests`)
-- `scripts/recheck.sh`: 1시간마다, 운용사 사이트 접속 실패로 네이버 데이터로 대체 중인 ETF가 있으면 재시도
+- `scripts/recheck.sh`: 4시간마다, 운용사 사이트 접속 실패로 네이버 데이터로 대체 중인 ETF가 있으면 재시도
 - 로그: `logs/`. 예약 설정: `~/Library/LaunchAgents/com.activeetf.*.plist`
 - 코스피200 기준 데이터를 못 받으면 사이트를 갱신하지 않고 이전 데이터를 둡니다.
 
