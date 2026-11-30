@@ -101,7 +101,7 @@ class Kodex:
             raise FetchError("KODEX id not found for " + ticker)
         d2 = day or date_candidates()[1]
         d = fetch_json(self.base + "/api/v1/kodex/product-pdf/%s.do?gijunYMD=%s"
-                       % (fid, d2.strftime("%Y.%m.%d")), headers=self._hdr(fid), gap=4)
+                       % (fid, d2.strftime("%Y.%m.%d")), headers=self._hdr(fid), gap=6)
         pdf = d.get("pdf") or {}
         rows = [{"id": x.get("itmNo"), "name": x.get("secNm"), "w": _f(x.get("ratio")), "q": _f(x.get("applyQ"))}
                 for x in pdf.get("list") or []]
@@ -171,7 +171,7 @@ class KoAct:
             raise FetchError("KoAct id not found for " + ticker)
         d2 = day or date_candidates()[1]
         d = fetch_json(self.base + "/api/v1/product/etf-pdf/%s.do?gijunYMD=%s"
-                       % (fid, d2.strftime("%Y%m%d")), gap=4)  # same Cloudflare as KODEX: go slow
+                       % (fid, d2.strftime("%Y%m%d")), gap=6)  # same Cloudflare as KODEX: go slow
         pdf = d.get("pdf") or {}
         rows = [{"id": x.get("itmNo"), "name": x.get("secNm"), "w": _f(x.get("ratio")), "q": _f(x.get("applyQ"))}
                 for x in pdf.get("list") or []]
