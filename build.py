@@ -11,7 +11,8 @@ import re
 import sys
 import traceback
 
-from scraper import sources
+from scraper import sources, flows, leaders, market
+import backfill
 from scraper.net import fetch, fetch_json, now_kst
 from scraper.normalize import Normalizer, is_stock, name_key, ISIN, KR_ISIN
 
@@ -32,6 +33,7 @@ MIN_KR_SHARE = 0.5
 # An ETF whose overlap is at or above this % mostly mirrors the large-cap index and is excluded.
 # (KOSDAQ150 overlap is computed for reference only: KOSDAQ active ETFs stay in by request.)
 MAX_INDEX_OVERLAP = 40.0
+FLOW_DAYS = 31  # manager buying is tracked over the last month (calendar days)
 MIN_TOP5_FOR_MCAP = 2  # market-cap ranking only for stocks in the top 5 of at least this many ETFs
 INDEX_REFS = {"코스피200": "102110", "코스닥150": "232080"}  # TIGER 200 / TIGER 코스닥150 holdings  # drop ETFs whose stock holdings are mostly non-Korean
 EXCLUDE_NAME = re.compile(
@@ -225,6 +227,15 @@ def main():
         e["top"] = top
         if not top and e["_all"] and not e.get("note"):
             e["note"] = "주식 없음 (ETF·파생 위주)"
+    # ---- share-count snapshots for buy/sell tracking (one per ETF per file date)
+    today_label = now_kst().strftime("%Y%m%d")
+    for e in etfs:
+        snap = flows.snapshot(e["_all"], lambda h: h["key"], is_stock)
+        if snap:
+            store = flows.load(e["ticker"])
+            store[e["file_date"] or today_label] = snap
+            flows.save(e["ticker"], store)
+
     # ---- estimated money each ETF has in each stock (AUM x weight), from all known holdings
     held = collections.defaultdict(dict)  # key -> {ticker: (name, amount 억원, weight)}
     for e in etfs:
@@ -295,6 +306,24 @@ def main():
     if args.limit:
         print(json.dumps(ranking[:5], ensure_ascii=False, indent=1))
         return
+
+    # ---- manager buying over the last month (daily / weekly), by stock and sector
+    start = (now_kst().date() - __import__("datetime").timedelta(days=FLOW_DAYS)).strftime("%Y%m%d")
+    try:
+        backfill.fill(etfs, start, norm)  # fills only missing days (e.g. a site was blocking earlier)
+    except Exception:
+        traceback.print_exc()
+    info = market.universe()
+    stocks, sectors, cal = leaders.compute(etfs, start, info, market.closes)
+    stocks = [x for x in stocks if max(abs(v) for v in x["net"].values()) >= 0.1]
+    stocks.sort(key=lambda x: -(x["pct"]["1w"] or 0))
+    with open(os.path.join(OUT_DIR, "flows.json"), "w", encoding="utf-8") as f:
+        json.dump({"generated_at": out["generated_at"], "start": cal[0] if cal else None,
+                   "calendar": cal, "stocks": stocks, "sectors": sectors,
+                   "etf_files": {e["ticker"]: sorted(k for k in flows.load(e["ticker"]) if k >= start)[-1:]
+                                 for e in etfs}},
+                  f, ensure_ascii=False, separators=(",", ":"))
+    print("flows: %d stocks, %d sectors, %d days" % (len(stocks), len(sectors), len(cal)), file=sys.stderr)
     os.makedirs(os.path.join(OUT_DIR, "history"), exist_ok=True)
     with open(latest_path, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>액티브 ETF 상위 5종목 · 매니저 선호 종목</title>
+<title>액티브 ETF 매니저 픽 · 대장주 찾기</title>
 <style>
   :root {
     --bg: #f6f7f9; --card: #fff; --ink: #16181d; --muted: #6b7280; --line: #e5e7eb;
@@ -60,11 +60,19 @@
   .more { margin-top: 10px; }
   .more button { font: inherit; font-size: 13px; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
   .scroll { overflow-x: auto; }
+  .spark { display: inline-flex; align-items: center; gap: 2px; height: 34px; vertical-align: middle; }
+  .spark i { display: block; width: 5px; border-radius: 2px; }
+  .spark .z { height: 1px; background: var(--line); }
+  .pos { color: var(--up); } .neg { color: var(--down); }
+  .flowctl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+  .flowctl select { max-width: 100%; }
+  .seclist td, .seclist th { padding: 6px 8px; }
+  tr.on td { background: var(--accent-soft); }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>액티브 ETF 상위 5종목 · 매니저 선호 종목</h1>
+  <h1>액티브 ETF 매니저 픽 · 대장주 찾기</h1>
   <div class="sub">국내주식형 액티브 ETF (채권·레버리지·인버스·커버드콜·해외주식형·원자재, 그리고 코스피200을 사실상 따라가는 ETF 제외)의 비중 상위 5종목과 가장 많이 겹치는 종목</div>
   <div class="meta" id="meta">불러오는 중…</div>
   <div style="margin:-12px 0 18px;display:flex;flex-wrap:wrap;align-items:center;gap:10px">
@@ -73,6 +81,22 @@
     <span class="note">누르면 GitHub 화면이 열립니다. 초록색 <b>Create</b>를 누르면 5분 안에 Mac이 업데이트를 시작하고, 2~3분 뒤 이 페이지를 새로고침하면 됩니다. (Mac이 켜져 있어야 합니다)</span>
   </div>
   <div id="sched" style="display:none;background:var(--accent-soft);border:1px solid var(--accent);border-radius:12px;padding:12px 16px;margin:-8px 0 20px;font-size:14px"></div>
+
+  <section id="flowSec">
+    <h2>매니저 매수 흐름 · 대장주 찾기</h2>
+    <div class="note" id="flowNote" style="margin-bottom:12px">불러오는 중…</div>
+    <div class="flowctl">
+      <select id="fSector"><option value="">전체 섹터</option></select>
+      <div class="tabs" id="fPeriod" style="margin:0"><button data-p="1d">당일</button><button data-p="1w" class="on">1주</button><button data-p="1m">1달</button></div>
+      <select id="fSort"><option value="pct">시총 대비 순매수</option><option value="net">순매수 금액</option><option value="days">꾸준히 산 날 수</option></select>
+      <label class="note"><input type="checkbox" id="fMulti" checked> 2개 이상 ETF가 산 종목만</label>
+    </div>
+    <details open style="margin-bottom:14px"><summary class="note" style="cursor:pointer">섹터별 매니저 순매수 (눌러서 섹터 선택)</summary>
+      <div class="scroll"><table class="seclist" id="secTable"></table></div></details>
+    <div class="scroll"><table id="flowTable"></table></div>
+    <div class="more"><button id="flowMore">더 보기</button></div>
+    <div class="detail" id="flowDetail"></div>
+  </section>
 
   <section>
     <h2>운용사별 구성종목 파일 반영 현황</h2>
@@ -272,6 +296,78 @@ $('#modeTabs').onclick = e => {
 };
 $('#moreBtn').onclick = () => { shown += 30; renderRank(); };
 ['#q', '#brand', '#sort'].forEach(s => $(s).addEventListener('input', renderEtfs));
+// ---------------- manager buying flows
+let F = null, fPer = '1w', fShown = 30, fSel = null;
+const perName = {'1d': '당일', '1w': '1주', '1m': '1달'};
+const sgn = n => (n > 0 ? '+' : '') ;
+const eokS = n => n == null ? '-' : sgn(n) + (Math.abs(n) >= 10000 ? (n / 10000).toFixed(2) + '조' : (Math.abs(n) >= 100 ? Math.round(n).toLocaleString() : n.toFixed(1)) + '억');
+const pctS = n => n == null ? '-' : sgn(n) + (Math.abs(n) >= 1 ? n.toFixed(2) : n.toFixed(3)) + '%';
+const cls = n => n > 0 ? 'pos' : n < 0 ? 'neg' : 'muted';
+function spark(series) {
+  const days = series.slice(-22), mx = Math.max(...days.map(d => Math.abs(d[1])), 0.01);
+  return '<span class="spark">' + days.map(([d, v]) => {
+    const h = Math.max(1, Math.round(Math.abs(v) / mx * 15));
+    const tip = `${fd(d)} 파일: ${eokS(v)}`;
+    if (Math.abs(v) < 0.01) return `<i class="z" title="${tip}"></i>`;
+    return `<i title="${tip}" style="height:${h}px;background:${v > 0 ? 'var(--up)' : 'var(--down)'};transform:translateY(${v > 0 ? -h / 2 : h / 2}px)"></i>`;
+  }).join('') + '</span>';
+}
+function fList() {
+  let l = F.stocks.filter(x => (!$('#fSector').value || x.sector === $('#fSector').value));
+  l = l.filter(x => x.net[fPer] > 0.01 && (!$('#fMulti').checked || x.buyers[fPer] >= 2));
+  const k = $('#fSort').value;
+  l.sort((a, b) => k === 'net' ? b.net[fPer] - a.net[fPer] : k === 'days' ? (b.days_bought - a.days_bought) || (b.pct[fPer] - a.pct[fPer]) : (b.pct[fPer] ?? -1) - (a.pct[fPer] ?? -1));
+  return l;
+}
+function renderSectors() {
+  const secs = [...F.sectors].sort((a, b) => b.net[fPer] - a.net[fPer]);
+  const cur = $('#fSector').value;
+  $('#secTable').innerHTML = `<tr><th>섹터</th><th class="num">${perName[fPer]} 순매수</th><th class="num">산 종목 수</th><th class="num">1달 순매수</th><th class="num">1달 주가(보유 종목)</th></tr>` +
+    secs.slice(0, 15).map(g => `<tr class="click ${g.sector === cur ? 'on' : ''}" data-s="${esc(g.sector)}"><td><b>${esc(g.sector)}</b></td>
+      <td class="num ${cls(g.net[fPer])}">${eokS(g.net[fPer])}</td><td class="num">${g.bought[fPer]}</td>
+      <td class="num ${cls(g.net['1m'])}">${eokS(g.net['1m'])}</td><td class="num ${cls(g.ret_1m)}">${g.ret_1m == null ? '-' : sgn(g.ret_1m) + g.ret_1m + '%'}</td></tr>`).join('');
+  $('#secTable').querySelectorAll('tr.click').forEach(t => t.onclick = () => {
+    $('#fSector').value = $('#fSector').value === t.dataset.s ? '' : t.dataset.s; fShown = 30; renderFlows();
+  });
+}
+function renderFlows() {
+  renderSectors();
+  const l = fList(), n = F.calendar.length;
+  $('#flowTable').innerHTML = `<tr><th class="num">순위</th><th>종목</th><th>섹터</th><th class="num">${perName[fPer]} 순매수</th><th class="num">시총 대비</th><th class="num">산 ETF / 판 ETF</th><th class="num">산 날 / ${n}일</th><th class="num">1달 주가</th><th>하루별 순매수 (최근 ${Math.min(n, 22)}일)</th></tr>` +
+    (l.length ? l.slice(0, fShown).map((x, i) => `<tr class="click ${x.key === fSel ? 'on' : ''}" data-k="${esc(x.key)}">
+      <td class="num">${i + 1}</td><td><b>${esc(x.name)}</b> <span class="tk">${x.code}</span></td><td class="muted">${esc(x.sector)}</td>
+      <td class="num ${cls(x.net[fPer])}">${eokS(x.net[fPer])}</td><td class="num"><b>${pctS(x.pct[fPer])}</b></td>
+      <td class="num">${x.buyers[fPer]} / ${x.sellers[fPer]}</td><td class="num">${x.days_bought}</td>
+      <td class="num ${cls(x.ret_1m)}">${x.ret_1m == null ? '-' : sgn(x.ret_1m) + x.ret_1m + '%'}</td><td>${spark(x.series)}</td></tr>`).join('')
+    : `<tr><td colspan="9" class="muted">이 조건에서 순매수한 종목이 없습니다.</td></tr>`);
+  $('#flowMore').style.display = l.length > fShown ? '' : 'none';
+  $('#flowTable').querySelectorAll('tr.click').forEach(t => t.onclick = () => flowDetail(t.dataset.k));
+}
+function flowDetail(k) {
+  fSel = fSel === k ? null : k; renderFlows();
+  const el = $('#flowDetail'), x = F.stocks.find(s => s.key === k);
+  if (!fSel || !x) { el.classList.remove('show'); return; }
+  el.innerHTML = `<b>${esc(x.name)}</b> <span class="muted">${x.code} · ${esc(x.sector)} · 시총 ${eok(x.mcap || 0)}</span>
+    <div class="note" style="margin:6px 0">당일 ${eokS(x.net['1d'])} · 1주 ${eokS(x.net['1w'])} (${pctS(x.pct['1w'])}) · 1달 ${eokS(x.net['1m'])} (${pctS(x.pct['1m'])}) · 1주 주가 ${x.ret_1w == null ? '-' : sgn(x.ret_1w) + x.ret_1w + '%'}</div>
+    <table><tr><th>ETF</th><th class="num">1주 순매수</th><th class="num">1달 순매수</th><th class="num">1달 주식 수 변화</th><th class="num">비중 (1달 전 → 지금)</th></tr>
+    ${x.etfs.map(e => `<tr><td>${esc(e.name)}<span class="tk">${e.ticker}</span></td><td class="num ${cls(e.net_1w)}">${eokS(e.net_1w)}</td><td class="num ${cls(e.net_1m)}">${eokS(e.net_1m)}</td>
+      <td class="num ${cls(e.q_chg)}">${e.q_chg == null ? '신규 편입' : sgn(e.q_chg) + e.q_chg + '%'}</td><td class="num">${fmt(e.w0)}% → ${fmt(e.w1)}%</td></tr>`).join('')}</table>`;
+  el.classList.add('show');
+  el.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+}
+fetch('data/flows.json', {cache: 'no-store'}).then(r => r.ok ? r.json() : null).then(d => {
+  if (!d || !d.calendar.length) { $('#flowNote').textContent = '매수 흐름 데이터를 준비 중입니다.'; return; }
+  F = d;
+  const c = d.calendar;
+  $('#flowNote').innerHTML = `액티브 ETF가 보유한 <b>주식 수</b>가 늘어난 만큼을 매수로 봅니다(주가가 올라 비중만 커진 것은 제외). 금액은 늘어난 주식 수 × 현재 평가액으로 추정하며, ETF 파일 날짜 D는 D-1일 장 마감까지의 매매를 반영합니다.
+    기간: ${fd(c[0])} ~ ${fd(c[c.length - 1])} 파일 (${c.length}일). '당일' = 가장 최근 파일, '1주' = 최근 5개 파일. 네이버 데이터만 있는 ETF는 오늘부터 기록이 쌓입니다. 막대: 빨강 = 순매수, 파랑 = 순매도.`;
+  [...d.sectors].sort((a, b) => b.net['1m'] - a.net['1m']).forEach(g => $('#fSector').insertAdjacentHTML('beforeend', `<option value="${esc(g.sector)}">${esc(g.sector)} (1달 ${eokS(g.net['1m'])})</option>`));
+  renderFlows();
+}).catch(e => { $('#flowNote').textContent = '매수 흐름을 불러오지 못했습니다: ' + e; });
+$('#fPeriod').onclick = e => { const b = e.target.closest('button'); if (!b) return; fPer = b.dataset.p; fShown = 30;
+  $('#fPeriod').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); renderFlows(); };
+['#fSector', '#fSort', '#fMulti'].forEach(q => $(q).addEventListener('change', () => { fShown = 30; renderFlows(); }));
+$('#flowMore').onclick = () => { fShown += 30; renderFlows(); };
 </script>
 </body>
 </html>

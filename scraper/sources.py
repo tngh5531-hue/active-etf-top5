@@ -1,7 +1,9 @@
 """Per-manager holdings (PDF) collectors.
 
 Each source returns, for one ETF ticker:
-    {"file_date": "YYYYMMDD" or None, "holdings": [{"id","name","w"}, ...]}
+    {"file_date": "YYYYMMDD" or None, "holdings": [{"id","name","w","q"}, ...]}
+w = weight %, q = shares per creation unit (CU). get(ticker, day=None): day (a date) asks for
+the file of that date (past files are used to measure what managers bought or sold).
 Holdings are the full list as published (cash/futures filtered later).
 """
 import html
@@ -88,7 +90,7 @@ class Kodex:
         self.ids = ids
         _save_cache("kodex", ids)
 
-    def get(self, ticker):
+    def get(self, ticker, day=None):
         if self.ids is None:
             self._load_ids()
         if ticker not in self.ids and not getattr(self, "_refreshed", False):
@@ -97,11 +99,11 @@ class Kodex:
         fid = self.ids.get(ticker)
         if not fid:
             raise FetchError("KODEX id not found for " + ticker)
-        d2 = date_candidates()[1]
+        d2 = day or date_candidates()[1]
         d = fetch_json(self.base + "/api/v1/kodex/product-pdf/%s.do?gijunYMD=%s"
                        % (fid, d2.strftime("%Y.%m.%d")), headers=self._hdr(fid), gap=4)
         pdf = d.get("pdf") or {}
-        rows = [{"id": x.get("itmNo"), "name": x.get("secNm"), "w": _f(x.get("ratio"))}
+        rows = [{"id": x.get("itmNo"), "name": x.get("secNm"), "w": _f(x.get("ratio")), "q": _f(x.get("applyQ"))}
                 for x in pdf.get("list") or []]
         return {"file_date": pdf.get("gijunYMD"), "holdings": _sorted(rows)}
 
@@ -154,24 +156,24 @@ class KoAct:
         ids = {}
         for page in range(1, 6):
             d = fetch_json(self.base + "/api/v1/product/etf.do?graphTerm=week&sort=DESC"
-                           "&orderType=YIELD_WEEK&pageNo=%d" % page, gap=1)
+                           "&orderType=YIELD_WEEK&pageNo=%d" % page, gap=4)
             found = _find_pairs(d.get("etfs") or [], "stkTicker", "fId")
             if not found or set(found) <= set(ids):
                 break
             ids.update(found)
         self.ids = ids
 
-    def get(self, ticker):
+    def get(self, ticker, day=None):
         if self.ids is None:
             self._load_ids()
         fid = self.ids.get(ticker)
         if not fid:
             raise FetchError("KoAct id not found for " + ticker)
-        d2 = date_candidates()[1]
+        d2 = day or date_candidates()[1]
         d = fetch_json(self.base + "/api/v1/product/etf-pdf/%s.do?gijunYMD=%s"
-                       % (fid, d2.strftime("%Y%m%d")), gap=1)
+                       % (fid, d2.strftime("%Y%m%d")), gap=4)  # same Cloudflare as KODEX: go slow
         pdf = d.get("pdf") or {}
-        rows = [{"id": x.get("itmNo"), "name": x.get("secNm"), "w": _f(x.get("ratio"))}
+        rows = [{"id": x.get("itmNo"), "name": x.get("secNm"), "w": _f(x.get("ratio")), "q": _f(x.get("applyQ"))}
                 for x in pdf.get("list") or []]
         return {"file_date": pdf.get("gijunYMD"), "holdings": _sorted(rows)}
 
@@ -205,11 +207,15 @@ class Tiger:
         for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", txt, re.S):
             td = [_clean(x) for x in re.findall(r"<td[^>]*>(.*?)</td>", tr, re.S)]
             if len(td) >= 5:
-                rows.append({"id": td[0], "name": td[1], "w": _f(td[4])})
+                rows.append({"id": td[0], "name": td[1], "w": _f(td[4]), "q": _f(td[2])})
         return _sorted(rows)
 
-    def get(self, ticker):
+    def get(self, ticker, day=None):
         isin = isin_from_ticker(ticker)
+        if day:
+            if day > now_kst().date():  # the site answers future dates with its latest file
+                return {"file_date": None, "holdings": []}
+            return {"file_date": day.strftime("%Y%m%d"), "holdings": self._rows(isin, day)}
         today = now_kst().date()
         nxt = _weekdays_after(today, 1)[0]
         last = _weekdays_upto(today, 1)[0]
@@ -227,7 +233,10 @@ class Ace:
     brands = ("ACE",)
     base = "https://papi.aceetf.co.kr/api/funds"
 
-    def get(self, ticker):
+    def get(self, ticker, day=None):
+        cd = getattr(self, "_cd", {}).get(ticker)
+        if cd:
+            return self._pdf(cd, day)
         d = fetch_json(self.base + "?searchValue=%s&page=1&size=5" % ticker, gap=0.6)
         cd = None
         for f in _walk_dicts(d):
@@ -236,11 +245,18 @@ class Ace:
                 break
         if not cd:
             raise FetchError("ACE fundCd not found for " + ticker)
-        p = fetch_json(self.base + "/%s/pdf?page=1&size=1000" % cd, gap=0.6)
-        rows = [{"id": x.get("jm_KSC_CD"), "name": x.get("sec_NM"), "w": _f(x.get("wg"))}
+        self._cd = getattr(self, "_cd", {})
+        self._cd[ticker] = cd
+        return self._pdf(cd, day)
+
+    def _pdf(self, cd, day):
+        q = "&std_dt=" + day.strftime("%Y%m%d") if day else ""
+        p = fetch_json(self.base + "/%s/pdf?page=1&size=1000%s" % (cd, q), gap=0.6)
+        rows = [{"id": x.get("jm_KSC_CD"), "name": x.get("sec_NM"), "w": _f(x.get("wg")), "q": _f(x.get("cu_ITEM_CNT"))}
                 for x in p.get("pdfList") or []]
-        return {"file_date": (p.get("last_STD_DT") or p.get("std_DT") or "").replace("-", "") or None,
-                "holdings": _sorted(rows)}
+        label = (p.get("std_DT") or "").replace("-", "") if day else \
+            (p.get("last_STD_DT") or p.get("std_DT") or "").replace("-", "")
+        return {"file_date": label or None, "holdings": _sorted(rows)}
 
 
 def _walk_dicts(o):
@@ -274,14 +290,15 @@ class Rise:
                 break
         self.ids = ids
 
-    def get(self, ticker):
+    def get(self, ticker, day=None):
         if self.ids is None:
             self._load_ids()
         code = self.ids.get(ticker)
         if not code:
             raise FetchError("RISE fund_cd not found for " + ticker)
-        d = fetch_json(self.base + "/api/products/etfs/%s/holdings" % code, gap=1)
-        rows = [{"id": x.get("item_cd"), "name": x.get("item_nm"), "w": _f(x.get("ratio"))}
+        q = "?base_dt=" + day.strftime("%Y%m%d") if day else ""
+        d = fetch_json(self.base + "/api/products/etfs/%s/holdings%s" % (code, q), gap=1)
+        rows = [{"id": x.get("item_cd"), "name": x.get("item_nm"), "w": _f(x.get("ratio")), "q": _f(x.get("shares"))}
                 for x in d.get("items") or []]
         return {"file_date": d.get("base_dt"), "holdings": _sorted(rows)}
 
@@ -303,17 +320,17 @@ class Sol:
                        data={"viewCount": "300"}, gap=1)
         self.ids = {x["ETF_CD6"]: x["FUND_CD"] for x in d.get("items") or [] if x.get("ETF_CD6")}
 
-    def get(self, ticker):
+    def get(self, ticker, day=None):
         if self.ids is None:
             self._load_ids()
         cd = self.ids.get(ticker)
         if not cd:
             raise FetchError("SOL fund_cd not found for " + ticker)
-        for day in date_candidates():
+        for day in ([day] if day else date_candidates()):
             ds = day.strftime("%Y%m%d")
             lst = fetch_json(self.base + "/api/fund/pdfList?fund_cd=%s&work_dt=%s" % (cd, ds), gap=0.8)
             if lst:
-                rows = [{"id": x.get("STOCK_CODE"), "name": x.get("SEC_NM"), "w": _f(x.get("WT_DISP"))}
+                rows = [{"id": x.get("STOCK_CODE"), "name": x.get("SEC_NM"), "w": _f(x.get("WT_DISP")), "q": _f(x.get("QTY"))}
                         for x in lst]
                 return {"file_date": str(lst[0].get("WORK_DT") or ds), "holdings": _sorted(rows)}
         return {"file_date": None, "holdings": []}
@@ -353,7 +370,8 @@ class Time:
         self.ids = ids
         _save_cache("time", ids)
 
-    def get(self, ticker):
+    def get(self, ticker, day=None):
+        want = day
         if self.ids is None:
             self._load_ids()
         if ticker not in self.ids:  # new listing: rescan once
@@ -361,7 +379,7 @@ class Time:
         idx = self.ids.get(ticker)
         if not idx:
             raise FetchError("TIME idx not found for " + ticker)
-        for day in date_candidates():
+        for day in ([want] if want else date_candidates()):
             txt = fetch(self.base + "/m11_view.php?idx=%d&pdfDate=%s" % (idx, day.strftime("%Y-%m-%d")), gap=0.6)
             i = txt.find('name="pdfForm"')
             seg = txt[i:] if i >= 0 else txt
@@ -371,7 +389,7 @@ class Time:
             for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", seg[j:k], re.S):
                 td = [_clean(x) for x in re.findall(r"<td[^>]*>(.*?)</td>", tr, re.S)]
                 if len(td) >= 5:
-                    rows.append({"id": td[0], "name": td[1], "w": _f(td[4])})
+                    rows.append({"id": td[0], "name": td[1], "w": _f(td[4]), "q": _f(td[2])})
             rows = _sorted(rows)
             if rows:
                 return {"file_date": day.strftime("%Y%m%d"), "holdings": rows}
@@ -393,9 +411,12 @@ def NAVER_JSON(ticker):
 class Naver:
     brands = ()
 
-    def get(self, ticker):
+    def get(self, ticker, day=None):
+        if day:
+            return {"file_date": None, "holdings": []}  # no history on Naver
         d = NAVER_JSON(ticker)
-        rows = [{"id": x.get("itemCode") or "", "name": x.get("itemName"), "w": _f(x.get("etfWeight"))}
+        rows = [{"id": x.get("itemCode") or "", "name": x.get("itemName"), "w": _f(x.get("etfWeight")),
+                 "q": _f(x.get("stockCount"))}
                 for x in d.get("etfTop10MajorConstituentAssets") or []]
         return {"file_date": None, "holdings": _sorted(rows)}
 

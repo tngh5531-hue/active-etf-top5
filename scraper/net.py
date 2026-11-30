@@ -11,6 +11,7 @@ UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
 KST = timezone(timedelta(hours=9))
 
 _last_call = {}
+_blocked = set()  # hosts that answered 429 (rate limit): not asked again in this run
 
 
 class FetchError(Exception):
@@ -31,6 +32,8 @@ def _pace(host, gap):
 
 def fetch(url, data=None, headers=None, gap=0.4, retries=2, encoding=None, timeout=25):
     host = urllib.parse.urlparse(url).netloc
+    if host in _blocked:
+        raise FetchError("%s is rate-limiting us; skipped for this run" % host)
     h = {"User-Agent": UA, "Accept": "*/*", "Accept-Language": "ko-KR,ko;q=0.9"}
     if headers:
         h.update(headers)
@@ -60,6 +63,9 @@ def fetch(url, data=None, headers=None, gap=0.4, retries=2, encoding=None, timeo
             last = e
             if e.code in (400, 404, 500):
                 break  # not transient
+            if e.code == 429:
+                _blocked.add(host)  # retrying only lengthens the block
+                break
             time.sleep(3 * (attempt + 1))
         except Exception as e:  # timeouts, resets
             last = e
