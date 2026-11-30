@@ -38,7 +38,7 @@ def main(dry=False):
     for r in rows:
         t = datetime.strptime(r["observed_kst"], "%Y-%m-%d %H:%M")
         hm = t.hour * 100 + t.minute
-        bucket = evening if hm >= 1530 else morning if 600 <= hm < 900 else None
+        bucket = evening if hm >= 1530 else morning if hm >= 600 else None  # "morning" = next day until the close
         if bucket is None:
             continue
         # time of day only; keep the latest across days
@@ -49,8 +49,8 @@ def main(dry=False):
     if ev > "23:55":
         ev = "23:55"
     mo = round_up(max(morning.values())).strftime("%H:%M") if morning else "08:40"
-    if mo > "08:55":
-        mo = "08:55"
+    if mo > "15:00":
+        mo = "15:00"
     unseen = [b for b in BRANDS if b not in evening and b not in morning]
     all_ready = mo if morning else ev
     sched = {
