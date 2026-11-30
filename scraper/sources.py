@@ -72,17 +72,17 @@ class Kodex:
         return {"Referer": self.base + "/etf/product/view.do?id=" + fid,
                 "Accept": "application/json"}
 
-    def _load_ids(self):
-        cache = _load_cache("kodex")
+    def _load_ids(self, fresh=False):
+        cache = None if fresh else _load_cache("kodex")
         if cache:
             self.ids = cache
             return
         ids = {}
-        for page in range(1, 8):
+        for page in range(1, 40):  # the API caps page size at 20 whatever pageRows says
             d = fetch_json(self.base + "/api/v1/kodex/product.do?ordrColm=NAV&ordrSort=DESC"
                            "&pageNo=%d&pageRows=50" % page, headers=self._hdr(), gap=2.5)
             found = _find_pairs(d, "stkTicker", "fId")
-            if not found:
+            if not found or set(found) <= set(ids):
                 break
             ids.update(found)
         self.ids = ids
@@ -91,6 +91,9 @@ class Kodex:
     def get(self, ticker):
         if self.ids is None:
             self._load_ids()
+        if ticker not in self.ids and not getattr(self, "_refreshed", False):
+            self._refreshed = True  # cached list may be partial or stale: rescan once per run
+            self._load_ids(fresh=True)
         fid = self.ids.get(ticker)
         if not fid:
             raise FetchError("KODEX id not found for " + ticker)
