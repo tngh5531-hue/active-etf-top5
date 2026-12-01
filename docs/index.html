@@ -3,407 +3,247 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>액티브 ETF 매니저 픽 · 대장주 찾기</title>
+<title>액티브 매니저 따라가기</title>
 <style>
   :root {
-    --bg: #f6f7f9; --card: #fff; --ink: #16181d; --muted: #6b7280; --line: #e5e7eb;
-    --accent: #2453d6; --accent-soft: #eaf0ff; --up: #d0342c; --down: #1f6fd1; --warn: #b45309; --warn-soft: #fff4e0;
+    --bg: #f5f6f8; --card: #fff; --ink: #15171c; --muted: #6b7280; --line: #e6e8ec;
+    --accent: #2453d6; --accent-soft: #eaf0ff; --up: #d0342c; --up-soft: #fdecea; --down: #1f6fd1; --down-soft: #e8f1fc;
   }
   @media (prefers-color-scheme: dark) {
     :root { --bg: #0f1115; --card: #171a21; --ink: #e8eaee; --muted: #9aa1ad; --line: #2a2f3a;
-            --accent: #7c9cff; --accent-soft: #1d2540; --up: #ff6b62; --down: #6aa8ff; --warn: #f2b45a; --warn-soft: #2d2412; }
+            --accent: #7c9cff; --accent-soft: #1d2540; --up: #ff6b62; --up-soft: #3a1d1b; --down: #6aa8ff; --down-soft: #172a44; }
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink);
          font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", sans-serif; }
-  .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 18px 60px; }
-  h1 { font-size: 24px; margin: 0 0 4px; letter-spacing: -0.02em; }
-  h2 { font-size: 18px; margin: 0 0 12px; letter-spacing: -0.01em; }
-  .sub { color: var(--muted); font-size: 13px; }
-  .meta { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 10px 0 24px; font-size: 13px; color: var(--muted); }
-  .meta b { color: var(--ink); font-weight: 600; }
-  section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; margin-bottom: 18px; }
-  .tabs { display: inline-flex; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 3px; margin-bottom: 14px; }
-  .tabs button { border: 0; background: transparent; color: var(--muted); padding: 6px 14px; border-radius: 7px; font: inherit; font-size: 14px; cursor: pointer; }
-  .tabs button.on { background: var(--card); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
-  .top5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
-  @media (max-width: 900px) { .top5 { grid-template-columns: repeat(2, 1fr); } }
-  @media (max-width: 520px) { .top5 { grid-template-columns: 1fr; } }
-  .stock { border: 1px solid var(--line); border-radius: 12px; padding: 14px; cursor: pointer; background: var(--card); text-align: left; font: inherit; color: inherit; }
-  .stock:hover, .stock.sel { border-color: var(--accent); }
-  .stock .rk { font-size: 12px; color: var(--accent); font-weight: 700; }
-  .stock .nm { font-size: 16px; font-weight: 700; margin: 2px 0 8px; line-height: 1.3; word-break: keep-all; }
-  .stock .big { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-  .stock .big small { font-size: 13px; font-weight: 500; color: var(--muted); margin-left: 2px; }
-  .stock .kv { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .chg { font-size: 12px; font-weight: 600; margin-left: 6px; }
-  .chg.up { color: var(--up); } .chg.down { color: var(--down); } .chg.new { color: var(--up); }
-  .detail { margin-top: 14px; border-top: 1px dashed var(--line); padding-top: 12px; display: none; }
-  .detail.show { display: block; }
-  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-  th, td { padding: 8px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 22px 16px 60px; }
+  h1 { font-size: 22px; margin: 0; letter-spacing: -0.02em; }
+  .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+  .meta { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .btn { display: inline-block; background: var(--accent); color: #fff; text-decoration: none; font-weight: 600; font-size: 14px; padding: 9px 14px; border-radius: 9px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+  .ctl { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+  .ctl label { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  select { font: inherit; font-size: 14px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; padding: 2px; background: var(--bg); }
+  .seg button { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 13px; padding: 5px 11px; border-radius: 7px; cursor: pointer; }
+  .seg button.on { background: var(--card); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .range { margin-top: 10px; font-size: 14px; }
+  .range b { font-weight: 700; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .chip { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 3px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+  .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .chip small { opacity: .75; margin-left: 3px; }
+  .groups { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 14px; }
+  @media (max-width: 860px) { .groups { grid-template-columns: 1fr; } }
+  .grp h3 { margin: 0 0 2px; font-size: 15px; }
+  .grp .sub { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+  .grp.go { border-top: 4px solid var(--up); } .grp.exit { border-top: 4px solid var(--down); } .grp.early { border-top: 4px solid var(--muted); }
+  .pick { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); cursor: pointer; font-size: 14px; }
+  .pick:last-child { border-bottom: 0; }
+  .pick .n { font-weight: 600; }
+  .pick .v { font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 13px; }
+  .empty { color: var(--muted); font-size: 13px; padding: 6px 0; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 14px; }
+  th, td { padding: 8px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
   th { font-size: 12px; color: var(--muted); font-weight: 600; white-space: nowrap; }
+  th.grp-h { text-align: center; border-bottom: 2px solid var(--line); }
   td.num, th.num { text-align: right; }
-  tr.click { cursor: pointer; } tr.click:hover td { background: var(--accent-soft); }
-  .tool { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-  input[type=search], select { font: inherit; font-size: 14px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); }
-  input[type=search] { flex: 1; min-width: 200px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 4px; }
-  .chip { display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); font-size: 12.5px; white-space: nowrap; }
-  .chip b { font-weight: 600; margin-left: 3px; }
-  .chip.hl { background: var(--accent-soft); border-color: var(--accent); }
-  .badge { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 6px; background: var(--warn-soft); color: var(--warn); margin-left: 4px; white-space: nowrap; }
-  .etfn { font-weight: 600; } .tk { color: var(--muted); font-size: 12px; margin-left: 4px; }
-  .muted { color: var(--muted); }
-  .note { font-size: 13px; color: var(--muted); }
-  .note li { margin: 3px 0; }
-  .more { margin-top: 10px; }
-  .more button { font: inherit; font-size: 13px; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+  tbody tr { cursor: pointer; } tbody tr:hover td { background: var(--accent-soft); }
+  tr.sel td { background: var(--accent-soft); }
+  .pos { color: var(--up); } .neg { color: var(--down); } .muted { color: var(--muted); }
+  .badge { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 6px; white-space: nowrap; }
+  .b-buy { background: var(--up-soft); color: var(--up); } .b-sell { background: var(--down-soft); color: var(--down); } .b-flat { background: var(--bg); color: var(--muted); }
   .scroll { overflow-x: auto; }
-  .spark { display: inline-flex; align-items: center; gap: 2px; height: 34px; vertical-align: middle; }
-  .spark i { display: block; width: 5px; border-radius: 2px; }
-  .spark .z { height: 1px; background: var(--line); }
-  .pos { color: var(--up); } .neg { color: var(--down); }
-  .flowctl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
-  .flowctl select { max-width: 100%; }
-  .seclist td, .seclist th { padding: 6px 8px; }
-  tr.on td { background: var(--accent-soft); }
+  .sec { color: var(--muted); font-size: 12px; }
+  .detail td { cursor: default; background: var(--bg) !important; }
+  .bars { display: flex; align-items: center; gap: 3px; height: 70px; margin: 6px 0 2px; }
+  .bars div { flex: 1; display: flex; flex-direction: column; justify-content: center; height: 100%; position: relative; }
+  .bars i { display: block; border-radius: 2px; }
+  .bars .mid { position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--line); }
+  .bars .sep { border-left: 2px dashed var(--muted); }
+  .note { font-size: 12.5px; color: var(--muted); }
+  details summary { cursor: pointer; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>액티브 ETF 매니저 픽 · 대장주 찾기</h1>
-  <div class="sub">국내주식형 액티브 ETF (채권·레버리지·인버스·커버드콜·해외주식형·원자재, 그리고 코스피200을 사실상 따라가는 ETF 제외)의 비중 상위 5종목과 가장 많이 겹치는 종목</div>
-  <div class="meta" id="meta">불러오는 중…</div>
-  <div style="margin:-12px 0 18px;display:flex;flex-wrap:wrap;align-items:center;gap:10px">
-    <a id="updBtn" target="_blank" rel="noopener" style="display:inline-block;background:var(--accent);color:#fff;text-decoration:none;font-weight:600;font-size:14px;padding:8px 14px;border-radius:9px"
-       href="https://github.com/tngh5531-hue/active-etf-top5/issues/new?title=update&body=%EC%82%AC%EC%9D%B4%ED%8A%B8%20%EC%97%85%EB%8D%B0%EC%9D%B4%ED%8A%B8%20%EC%9A%94%EC%B2%AD">지금 업데이트 요청</a>
-    <span class="note">누르면 GitHub 화면이 열립니다. 초록색 <b>Create</b>를 누르면 5분 안에 Mac이 업데이트를 시작하고, 2~3분 뒤 이 페이지를 새로고침하면 됩니다. (Mac이 켜져 있어야 합니다)</span>
+  <div class="top">
+    <div>
+      <h1>액티브 매니저 따라가기</h1>
+      <div class="meta" id="meta">불러오는 중…</div>
+    </div>
+    <a class="btn" target="_blank" rel="noopener"
+       href="https://github.com/tngh5531-hue/active-etf-top5/issues/new?title=update&body=%EC%82%AC%EC%9D%B4%ED%8A%B8%20%EC%97%85%EB%8D%B0%EC%9D%B4%ED%8A%B8%20%EC%9A%94%EC%B2%AD"
+       title="GitHub 화면에서 Create를 누르면 5분 안에 Mac이 최신 데이터로 갱신합니다. 2~3분 뒤 새로고침하세요.">최신 데이터로 업데이트</a>
   </div>
-  <div id="sched" style="display:none;background:var(--accent-soft);border:1px solid var(--accent);border-radius:12px;padding:12px 16px;margin:-8px 0 20px;font-size:14px"></div>
 
-  <section id="flowSec">
-    <h2>매니저 매수 흐름 · 대장주 찾기</h2>
-    <div class="note" id="flowNote" style="margin-bottom:12px">불러오는 중…</div>
-    <div class="flowctl">
-      <select id="fSector"><option value="">전체 섹터</option></select>
-      <div class="tabs" id="fPeriod" style="margin:0"><button data-p="1d">당일</button><button data-p="1w" class="on">1주</button><button data-p="1m">1달</button></div>
-      <select id="fSort"><option value="pct">시총 대비 순매수</option><option value="net">순매수 금액</option><option value="days">꾸준히 산 날 수</option></select>
-      <label class="note"><input type="checkbox" id="fMulti" checked> 2개 이상 ETF가 산 종목만</label>
+  <div class="card">
+    <div class="ctl">
+      <label>매수 기준 시작일 <select id="start"></select></label>
+      <label>기간 <span class="seg" id="len"><button data-n="5" class="on">1주</button><button data-n="10">2주</button><button data-n="15">3주</button></span></label>
+      <label>최소 매수 ETF <span class="seg" id="minb"><button data-n="1">1개</button><button data-n="2" class="on">2개</button><button data-n="3">3개</button></span></label>
     </div>
-    <details open style="margin-bottom:14px"><summary class="note" style="cursor:pointer">섹터별 매니저 순매수 (눌러서 섹터 선택)</summary>
-      <div class="scroll"><table class="seclist" id="secTable"></table></div></details>
-    <div class="scroll"><table id="flowTable"></table></div>
-    <div class="more"><button id="flowMore">더 보기</button></div>
-    <div class="detail" id="flowDetail"></div>
-  </section>
+    <div class="range" id="range"></div>
+    <div class="chips" id="sectors"></div>
+  </div>
 
-  <section id="btSec">
-    <h2>매수 후 수익률 검증</h2>
-    <div class="note" id="btNote" style="margin-bottom:12px">불러오는 중…</div>
-    <div class="scroll"><table id="btSum"></table></div>
-    <div class="flowctl" style="margin-top:16px">
-      <div class="tabs" id="btKind" style="margin:0"><button data-k="1w" class="on">1주 매수 상위</button><button data-k="1d">당일 매수 상위</button></div>
-    </div>
-    <div class="scroll"><table id="btList"></table></div>
-  </section>
+  <div class="groups">
+    <div class="card grp go"><h3>따라갈 후보</h3><div class="sub">기준 기간에 매수 → 주가 상승 → 그 뒤에도 계속 매수</div><div id="gGo"></div></div>
+    <div class="card grp exit"><h3>정리 신호</h3><div class="sub">기준 기간에 매수 → 주가 상승 → 그 뒤 물량 축소</div><div id="gExit"></div></div>
+    <div class="card grp early"><h3>먼저 사는 중</h3><div class="sub">기준 기간에 매수했지만 아직 주가는 안 오름</div><div id="gEarly"></div></div>
+  </div>
 
-  <section>
-    <h2>운용사별 구성종목 파일 반영 현황</h2>
-    <div class="note" style="margin-bottom:10px">11/30(월)~12/2(수) 오전, 매일 06:00~24:00에 15분마다 운용사 사이트를 확인해 새 파일이 처음 보인 시각을 기록했습니다. 이 기록으로 위의 갱신 시각을 정합니다.</div>
-    <div class="scroll"><table id="pubTable"></table></div>
-  </section>
+  <div class="card">
+    <div class="scroll"><table id="tbl"></table></div>
+  </div>
 
-  <section>
-    <h2>매니저들이 몰린 종목 TOP 5</h2>
-    <div class="tabs" id="modeTabs"><button data-m="mcap" class="on">시총 대비 매입</button><button data-m="count">편입 ETF 수</button></div>
-    <div class="note" id="modeNote" style="margin:-4px 0 12px"></div>
-    <div class="top5" id="top5"></div>
-    <div class="detail" id="detail"></div>
-  </section>
-
-  <section>
-    <h2>순위 전체</h2>
-    <div class="scroll"><table id="rankTable"></table></div>
-    <div class="more"><button id="moreBtn">더 보기</button></div>
-  </section>
-
-  <section>
-    <h2>ETF별 비중 상위 5종목</h2>
-    <div class="tool">
-      <input type="search" id="q" placeholder="ETF 이름, 종목명, 종목코드 검색">
-      <select id="brand"><option value="">전체 운용사</option></select>
-      <select id="sort">
-        <option value="aum">시가총액 큰 순</option>
-        <option value="name">이름순</option>
-      </select>
-    </div>
-    <div class="scroll"><table id="etfTable"></table></div>
-  </section>
-
-  <section>
-    <h2>지수 추종형이라 제외한 ETF <span class="muted" id="exCount" style="font-size:14px;font-weight:500"></span></h2>
-    <div class="note" style="margin-bottom:10px">포트폴리오가 코스피200과 <b id="exTh"></b>% 이상 겹치는 ETF는 매니저의 종목 선택보다 지수 비중을 따라가는 것으로 보고 순위에서 뺍니다.</div>
-    <div class="scroll"><table id="exTable"></table></div>
-  </section>
-
-  <section class="note">
-    <h2 style="font-size:15px">계산 방법</h2>
+  <details class="card note">
+    <summary><b>계산 방법</b></summary>
     <ul>
-      <li>대상: 이름에 '액티브'가 들어간 국내 상장 ETF 중 채권·레버리지·인버스·커버드콜·해외주식형·원자재와 코스피·코스피200 이름의 지수형을 뺀 국내주식형입니다.</li>
-      <li>지수 추종 판별: ETF와 코스피200의 종목별 비중 중 작은 값을 모두 더한 '코스피200 겹침'을 계산해, 기준 이상이면 제외합니다. 코스닥 액티브는 포함합니다. 네이버 데이터(상위 10종목)만 있는 ETF는 겹침이 실제보다 낮게 나올 수 있습니다.</li>
-      <li>ETF마다 운용사가 공개한 구성종목(PDF)에서 현금·선물·다른 ETF·해외종목을 빼고, 비중 상위 5개 <b>국내 주식</b>만 뽑습니다.</li>
-      <li><b>시총 대비 매입</b>(기본): 각 ETF의 운용규모(시가총액) × 종목 비중을 모든 액티브 ETF에 대해 더한 추정 매입액을 종목 시가총액으로 나눈 값입니다. 2개 이상 ETF의 상위 5위에 든 종목만 순위에 넣습니다. 네이버 데이터(상위 10종목)만 있는 ETF는 그 밖의 보유분이 빠져 추정액이 조금 작게 나올 수 있습니다.</li>
-      <li><b>편입 ETF 수</b>: 그 종목을 상위 5위 안에 담은 ETF 수로 정하고, 같으면 비중 합계가 큰 순서입니다.</li>
-      <li>전일 대비는 직전 기준일 파일과 비교한 편입 ETF 수 변화입니다.</li>
-      <li>갱신: 평일 오후 1번, 오전 1번. 시각은 맨 위 안내를 보세요.</li>
-      <li>KODEX·TIGER·KoAct·ACE·RISE·SOL·TIME은 운용사에서 직접 받습니다. 나머지는 네이버 증권의 상위 10종목을 쓰며, 기준일이 늦을 수 있습니다.</li>
+      <li>대상: 국내주식형 액티브 ETF (채권·레버리지·인버스·커버드콜·해외주식형·원자재, 코스피200과 40% 이상 겹치는 지수형 제외).</li>
+      <li>매수 = ETF가 가진 <b>주식 수</b>가 늘어난 것 (주가가 올라 비중만 커진 것은 제외). 금액은 늘어난 주식 수 × 현재 평가액(ETF 운용규모 × 비중)으로 추정합니다.</li>
+      <li>시총 대비 = 매니저 순매수 합계 ÷ 종목 시가총액. 덩치에 비해 얼마나 몰렸는지를 봅니다.</li>
+      <li>매매일 기준으로 표시합니다. 매니저의 D일 매매는 다음 거래일 날짜 파일로 공개되어, 보통 다음 날 낮에 확인됩니다.</li>
+      <li>주가: 기준 기간 = 시작 전날 종가 → 기간 마지막 날 종가, 이후 = 기간 마지막 날 종가 → 최신 종가.</li>
+      <li>KODEX·TIGER·KoAct·ACE·RISE·SOL·TIME은 운용사 원자료, 그 외 운용사는 네이버(상위 10종목, 수집 시작일부터).</li>
       <li>투자 권유가 아닌 참고 자료입니다.</li>
     </ul>
-  </section>
+    <div id="cover"></div>
+  </details>
 </div>
 
 <script>
 const $ = s => document.querySelector(s);
-const fmt = n => (Math.round(n * 100) / 100).toFixed(2);
-const fmt1 = n => (Math.round(n * 10) / 10).toFixed(1);
-const fd = s => s ? `${s.slice(0,4)}.${s.slice(4,6)}.${s.slice(6,8)}` : '';
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let D, shown = 30, selKey = null;
+const fd = s => s ? `${+s.slice(4,6)}/${+s.slice(6,8)}` : '';
+const wd = s => '일월화수목금토'[new Date(+s.slice(0,4), +s.slice(4,6) - 1, +s.slice(6,8)).getDay()];
+const sg = n => n > 0 ? '+' : '';
+const eok = n => n == null ? '-' : sg(n) + (Math.abs(n) >= 10000 ? (n / 10000).toFixed(2) + '조' : Math.abs(n) >= 100 ? Math.round(n).toLocaleString() + '억' : n.toFixed(1) + '억');
+const pct = (n, d = 1) => n == null ? '-' : sg(n) + n.toFixed(d) + '%';
+const cls = n => n > 0 ? 'pos' : n < 0 ? 'neg' : 'muted';
+let D, startIdx = 0, len = 5, minB = 2, secSel = new Set(), sel = null, rows = [];
 
-function chg(a) {
-  if (a.prev === null || a.prev === undefined) return '';
-  if (a.prev === 0) return '<span class="chg new">신규</span>';
-  const d = a.count - a.prev;
-  if (!d) return '<span class="chg muted">–</span>';
-  return d > 0 ? `<span class="chg up">▲${d}</span>` : `<span class="chg down">▼${-d}</span>`;
+function close(pxs, day) {          // close on or before day
+  let best = null;
+  for (const d in pxs) if (d <= day && (best === null || d > best)) best = d;
+  return best === null ? null : pxs[best];
 }
-const eok = n => n >= 10000 ? (n / 10000).toFixed(n >= 100000 ? 0 : 1) + '조' : Math.round(n).toLocaleString() + '억';
-const pct3 = n => n == null ? '-' : (n >= 1 ? n.toFixed(2) : n.toFixed(3)) + '%';
-let mode = 'mcap';
-function ranked() {
-  if (mode === 'count') return D.ranking;
-  const byKey = Object.fromEntries(D.ranking.map(a => [a.key, a]));
-  return (D.ranking_mcap || []).map(k => byKey[k]).filter(Boolean);
-}
-function renderTop5() {
-  const r = ranked().slice(0, 5);
-  $('#top5').innerHTML = r.map((a, i) => `
-    <button class="stock ${a.key === selKey ? 'sel' : ''}" data-k="${esc(a.key)}">
-      <div class="rk">${i + 1}위</div>
-      <div class="nm">${esc(a.name)}</div>
-      ${mode === 'mcap'
-        ? `<div class="big">${pct3(a.own_pct)}<small>시총 대비</small></div>
-           <div class="kv">추정 매입 ${eok(a.amount)} / 시총 ${eok(a.mcap)}<br>상위 5위 편입 ${a.count}개 ETF · 보유 ${a.holders}개</div>`
-        : `<div class="big">${a.count}<small>개 ETF</small>${chg(a)}</div>
-           <div class="kv">비중 합계 ${fmt(a.wsum)}% · 평균 ${fmt(a.wavg)}%<br>시총 대비 ${pct3(a.own_pct)}</div>`}
-    </button>`).join('');
-  $('#top5').querySelectorAll('.stock').forEach(b => b.onclick = () => toggle(b.dataset.k));
-  $('#modeNote').innerHTML = mode === 'mcap'
-    ? `액티브 ETF들이 이 종목에 넣은 돈(ETF 운용규모 × 비중을 합한 추정치)이 종목 시가총액의 몇 %인지로 순위를 매깁니다. 시총이 큰 종목은 많이 담아도 비율이 작게 나오므로, <b>덩치에 비해 매니저들이 많이 사들인 종목</b>이 위로 옵니다. 한 ETF만 담은 종목이 튀지 않도록 <b>${D.min_top5_for_mcap || 2}개 이상 ETF의 상위 5위</b>에 든 종목만 포함합니다.`
-    : '각 ETF 비중 상위 5종목에 몇 개 ETF가 담았는지로 순위를 매깁니다. 같으면 비중 합계가 큰 순서입니다.';
-}
-function toggle(k) {
-  selKey = selKey === k ? null : k;
-  renderTop5();
-  const el = $('#detail');
-  const a = D.ranking.find(x => x.key === k);
-  if (!selKey || !a) { el.classList.remove('show'); return; }
-  el.innerHTML = `<b>${esc(a.name)}</b> <span class="muted">${esc(a.key.replace('KR:', ''))}</span> — 시총 ${eok(a.mcap || 0)}, 액티브 ETF 추정 매입 ${eok(a.amount || 0)} (시총 대비 ${pct3(a.own_pct)})
-    <div class="note" style="margin:8px 0 4px">상위 5위 안에 담은 ETF ${a.count}개</div>
-    <table><tr><th>ETF</th><th class="num">ETF 내 순위</th><th class="num">비중</th></tr>
-    ${a.etfs.map(e => `<tr><td><span class="etfn">${esc(e.name)}</span><span class="tk">${e.ticker}</span></td><td class="num">${e.rank}</td><td class="num">${fmt(e.w)}%</td></tr>`).join('')}</table>
-    <div class="note" style="margin:12px 0 4px">추정 매입액이 큰 ETF (상위 5위 밖 보유 포함)</div>
-    <table><tr><th>ETF</th><th class="num">비중</th><th class="num">추정 매입액</th></tr>
-    ${(a.top_holders || []).map(e => `<tr><td>${esc(e.name)}</td><td class="num">${fmt(e.w)}%</td><td class="num">${eok(e.amount)}</td></tr>`).join('')}</table>`;
-  el.classList.add('show');
-}
-function renderRank() {
-  const r = ranked();
-  $('#rankTable').innerHTML = `<tr><th class="num">순위</th><th>종목</th><th class="num">시총 대비</th><th class="num">추정 매입</th><th class="num">시총</th><th class="num">상위5 편입</th><th class="num">비중 합계</th><th>담은 ETF (비중)</th></tr>` +
-    r.slice(0, shown).map((a, i) => `<tr class="click" data-k="${esc(a.key)}">
-      <td class="num">${i + 1}</td>
-      <td><b>${esc(a.name)}</b> <span class="tk">${esc(a.key.replace('KR:', ''))}</span></td>
-      <td class="num"><b>${pct3(a.own_pct)}</b></td><td class="num">${a.amount != null ? eok(a.amount) : '-'}</td><td class="num">${a.mcap ? eok(a.mcap) : '-'}</td>
-      <td class="num">${a.count}${chg(a)}</td><td class="num">${fmt(a.wsum)}%</td>
-      <td><div class="chips">${a.etfs.slice(0, 5).map(e => `<span class="chip">${esc(e.name)}<b>${fmt(e.w)}</b></span>`).join('')}${a.etfs.length > 5 ? `<span class="chip muted">+${a.etfs.length - 5}</span>` : ''}</div></td></tr>`).join('');
-  $('#moreBtn').style.display = r.length > shown ? '' : 'none';
-  $('#rankTable').querySelectorAll('tr.click').forEach(t => t.onclick = () => { toggle(t.dataset.k); window.scrollTo({top: $('#top5').offsetTop - 80, behavior: 'smooth'}); });
-}
-function renderEtfs() {
-  const q = $('#q').value.trim().toLowerCase(), br = $('#brand').value;
-  let list = D.etfs.filter(e => (!br || e.brand === br) && (!q ||
-    e.name.toLowerCase().includes(q) || e.ticker.toLowerCase().includes(q) ||
-    e.top.some(h => h.name.toLowerCase().includes(q) || h.key.toLowerCase().includes(q))));
-  if ($('#sort').value === 'name') list.sort((a, b) => a.name.localeCompare(b.name, 'ko'));
-  const newest = D.newest_file_date;
-  $('#etfTable').innerHTML = `<tr><th>ETF</th><th>기준일</th><th class="num">시총(억)</th><th class="num">코스피200 겹침</th><th>비중 상위 5종목</th></tr>` +
-    list.map(e => {
-      const stale = e.file_date && newest && e.file_date < newest;
-      const src = e.source === 'Naver' ? '<span class="badge" title="' + esc(e.note || '') + '">네이버</span>' : '';
-      const date = e.file_date ? fd(e.file_date) + (stale ? '<span class="badge">이전</span>' : '') : '<span class="muted">-</span>';
-      const tops = e.top.length ? e.top.map(h => `<span class="chip ${h.key === selKey ? 'hl' : ''}">${esc(h.name)}<b>${fmt(h.w)}</b></span>`).join('')
-                                : `<span class="muted">${esc(e.note || '데이터 없음')}</span>`;
-      return `<tr><td><span class="etfn">${esc(e.name)}</span><span class="tk">${e.ticker}</span></td><td style="white-space:nowrap">${date}${src}</td>
-        <td class="num">${(e.aum || 0).toLocaleString()}</td><td class="num">${e.overlap ? fmt1(e.overlap['코스피200'] || 0) + '%' : '-'}</td><td><div class="chips">${tops}</div></td></tr>`;
-    }).join('');
-}
+function lastPx(pxs) { const ks = Object.keys(pxs); return ks.length ? pxs[ks.sort().pop()] : null; }
+function ret(pxs, from, to) { const a = from ? close(pxs, from) : null, b = to ? close(pxs, to) : lastPx(pxs); return a && b ? (b / a - 1) * 100 : null; }
+function prevDay(day) { const ks = Object.keys(D.bench['코스닥150'] || {}).sort().filter(d => d < day); return ks.length ? ks.pop() : null; }
 
-function renderPublish(csv) {
-  const rows = csv.trim().split(/\r?\n/).slice(1).filter(l => l.includes(',')).map(l => l.split(','))
-    .map(([t, b, f, p]) => ({t, b, f, p: (p || '').trim()}));
-  const last = {}, firsts = {};
-  rows.forEach(r => {
-    last[r.b] = r;
-    if (r.p) (firsts[r.b] = firsts[r.b] || []).push(r.t.slice(11));
+function compute() {
+  const days = D.days, w1 = days.slice(startIdx, startIdx + len), w2 = days.slice(startIdx + len);
+  const s1 = new Set(w1), s2 = new Set(w2), base = prevDay(w1[0]), end1 = w1[w1.length - 1];
+  const sum = (o, s) => Object.entries(o).reduce((t, [d, v]) => t + (s.has(d) ? v : 0), 0);
+  rows = D.stocks.map(x => {
+    const n1 = sum(x.net, s1), n2 = sum(x.net, s2);
+    let b1 = 0, s1c = 0, b2 = 0, s2c = 0;
+    const etfs = Object.entries(x.etf).map(([t, ser]) => {
+      const a = sum(ser, s1), b = sum(ser, s2);
+      if (a > 0.01) b1++; else if (a < -0.01) s1c++;
+      if (b > 0.01) b2++; else if (b < -0.01) s2c++;
+      return {t, a, b, w: x.w[t]};
+    }).sort((p, q) => q.a - p.a);
+    return {x, n1, n2, p1: x.mcap ? n1 / x.mcap * 100 : null, p2: x.mcap ? n2 / x.mcap * 100 : null,
+            b1, s1: s1c, b2, s2: s2c, r1: ret(x.px, base, end1), r2: ret(x.px, end1, null), etfs};
   });
-  const brands = ['KODEX', 'TIGER', 'KoAct', 'RISE', 'ACE', 'SOL', 'TIME'];
-  $('#pubTable').innerHTML = `<tr><th>운용사</th><th>현재 최신 파일 기준일</th><th>그 파일을 처음 발견한 시각</th><th>지금까지 관측된 게시 시각</th></tr>` +
-    brands.map(b => {
-      const r = last[b];
-      if (!r) return `<tr><td><b>${b}</b></td><td colspan="3" class="muted">11/30(월) 15:30부터 측정</td></tr>`;
-      const seen = r.p ? esc(r.t) : '<span class="muted">측정 시작 전에 이미 올라와 있음</span>';
-      return `<tr><td><b>${b}</b></td><td>${fd(r.f)}</td><td>${seen}</td><td class="muted">${(firsts[b] || []).slice(-5).join(', ') || '-'}</td></tr>`;
-    }).join('');
+  return {w1, w2, base, end1};
+}
+function trend(r) {
+  if (!D.days.slice(startIdx + len).length) return '<span class="badge b-flat">이후 데이터 없음</span>';
+  const t = Math.max(0.3, Math.abs(r.n1) * 0.05);
+  if (r.n2 > t) return `<span class="badge b-buy">계속 매수 ${eok(r.n2)}</span>`;
+  if (r.n2 < -t) return `<span class="badge b-sell">축소 ${eok(r.n2)}</span>`;
+  return '<span class="badge b-flat">유지</span>';
+}
+function render() {
+  const {w1, w2, base, end1} = compute();
+  const b = D.bench, kq1 = ret(b['코스닥150'], base, end1), kq2 = ret(b['코스닥150'], end1, null), kp1 = ret(b['코스피200'], base, end1), kp2 = ret(b['코스피200'], end1, null);
+  const after = w2.length ? `${fd(w2[0])}(${wd(w2[0])}) ~ ${fd(w2[w2.length - 1])}(${wd(w2[w2.length - 1])}) 매매` : '아직 없음';
+  $('#range').innerHTML = `기준 기간 <b>${fd(w1[0])}(${wd(w1[0])}) ~ ${fd(end1)}(${wd(end1)})</b> 매매 · 이후 <b>${after}</b>
+    <span class="note"> · 같은 기간 코스닥150 ${pct(kq1)} → ${pct(kq2)}, 코스피200 ${pct(kp1)} → ${pct(kp2)}</span>`;
+
+  const bought = rows.filter(r => r.n1 > 0.01 && r.b1 >= minB);
+  // sector chips: sectors with buying in the window
+  const secNet = {};
+  bought.forEach(r => secNet[r.x.sector] = (secNet[r.x.sector] || 0) + r.n1);
+  const secs = Object.entries(secNet).sort((a, b) => b[1] - a[1]);
+  $('#sectors').innerHTML = `<button class="chip ${secSel.size ? '' : 'on'}" data-s="">전체 섹터</button>` +
+    secs.map(([s, v]) => `<button class="chip ${secSel.has(s) ? 'on' : ''}" data-s="${esc(s)}">${esc(s)}<small>${eok(v)}</small></button>`).join('');
+  $('#sectors').querySelectorAll('.chip').forEach(c => c.onclick = () => {
+    const s = c.dataset.s; if (!s) secSel.clear(); else secSel.has(s) ? secSel.delete(s) : secSel.add(s); render();
+  });
+
+  const list = bought.filter(r => !secSel.size || secSel.has(r.x.sector)).sort((a, b) => (b.p1 ?? -1) - (a.p1 ?? -1));
+  const hasAfter = w2.length > 0;
+  const t = r => Math.max(0.3, Math.abs(r.n1) * 0.05);
+  const pickHtml = (arr, f) => arr.length ? arr.slice(0, 8).map(r => `<div class="pick" data-c="${r.x.code}"><span class="n">${esc(r.x.name)}</span><span class="v">${f(r)}</span></div>`).join('') : '<div class="empty">해당 종목 없음</div>';
+  $('#gGo').innerHTML = hasAfter ? pickHtml(list.filter(r => r.r1 > 0 && r.n2 > t(r)), r => `<span class="${cls(r.r1)}">${pct(r.r1)}</span> → <span class="${cls(r.r2)}">${pct(r.r2)}</span> · 이후 ${eok(r.n2)}`) : '<div class="empty">기준 기간 이후 매매 데이터가 아직 없습니다.</div>';
+  $('#gExit').innerHTML = hasAfter ? pickHtml(list.filter(r => r.r1 > 0 && r.n2 < -t(r)), r => `<span class="${cls(r.r1)}">${pct(r.r1)}</span> → <span class="${cls(r.r2)}">${pct(r.r2)}</span> · 이후 ${eok(r.n2)}`) : '<div class="empty">기준 기간 이후 매매 데이터가 아직 없습니다.</div>';
+  $('#gEarly').innerHTML = pickHtml(list.filter(r => r.r1 != null && r.r1 <= 0), r => `시총 대비 ${pct(r.p1, 3)} · 주가 <span class="${cls(r.r1)}">${pct(r.r1)}</span>`);
+  document.querySelectorAll('.pick').forEach(p => p.onclick = () => { sel = p.dataset.c; render(); document.querySelector(`tr[data-c="${sel}"]`)?.scrollIntoView({behavior: 'smooth', block: 'center'}); });
+
+  $('#tbl').innerHTML = `<thead><tr><th rowspan="2">종목</th><th colspan="4" class="grp-h">기준 기간 (${fd(w1[0])}~${fd(end1)})</th><th colspan="2" class="grp-h">이후 (${hasAfter ? fd(w2[0]) + '~' : '-'})</th><th rowspan="2" class="num">지금까지<br>주가</th></tr>
+    <tr><th class="num">시총 대비 매수</th><th class="num">매수액</th><th class="num">산/판 ETF</th><th class="num">주가</th><th>매니저</th><th class="num">주가</th></tr></thead><tbody>` +
+    (list.length ? list.map(r => {
+      const tot = ret(r.x.px, base, null);
+      const row = `<tr data-c="${r.x.code}" class="${sel === r.x.code ? 'sel' : ''}"><td><b>${esc(r.x.name)}</b> <span class="sec">${esc(r.x.sector)}</span></td>
+        <td class="num"><b>${pct(r.p1, 3)}</b></td><td class="num">${eok(r.n1)}</td><td class="num">${r.b1} / ${r.s1}</td>
+        <td class="num ${cls(r.r1)}">${pct(r.r1)}</td><td>${trend(r)}</td><td class="num ${cls(r.r2)}">${hasAfter ? pct(r.r2) : '-'}</td>
+        <td class="num ${cls(tot)}"><b>${pct(tot)}</b></td></tr>`;
+      return row + (sel === r.x.code ? detail(r, w1, w2) : '');
+    }).join('') : `<tr><td colspan="8" class="empty">이 조건에서 매니저가 산 종목이 없습니다.</td></tr>`) + '</tbody>';
+  $('#tbl').querySelectorAll('tbody tr[data-c]').forEach(tr => tr.onclick = () => { sel = sel === tr.dataset.c ? null : tr.dataset.c; render(); });
+}
+function detail(r, w1, w2) {
+  const days = [...w1, ...w2], mx = Math.max(...days.map(d => Math.abs(r.x.net[d] || 0)), 0.01);
+  const bars = days.map((d, i) => {
+    const v = r.x.net[d] || 0, h = Math.max(1, Math.round(Math.abs(v) / mx * 32));
+    const pc = ret(r.x.px, prevDay(d), d);
+    return `<div class="${i === w1.length ? 'sep' : ''}" title="${fd(d)}(${wd(d)}) 매매: ${eok(v)} · 주가 ${pct(pc)}"><span class="mid"></span>
+      <i style="height:${h}px;background:${v >= 0 ? 'var(--up)' : 'var(--down)'};transform:translateY(${v >= 0 ? -h / 2 : h / 2}px)"></i></div>`;
+  }).join('');
+  const etfRows = r.etfs.filter(e => Math.abs(e.a) > 0.01 || Math.abs(e.b) > 0.01).map(e => {
+    const info = D.etfs[e.t] || {};
+    return `<tr><td>${esc(info.name || e.t)}</td><td class="num ${cls(e.a)}">${eok(e.a)}</td><td class="num ${cls(e.b)}">${w2.length ? eok(e.b) : '-'}</td><td class="num">${e.w != null ? e.w.toFixed(2) + '%' : '-'}</td></tr>`;
+  }).join('');
+  return `<tr class="detail"><td colspan="8">
+    <div class="note">하루별 매니저 순매수 (막대에 마우스를 올리면 금액·주가) · 점선 오른쪽이 기준 기간 이후 · 빨강 매수 / 파랑 매도</div>
+    <div class="bars">${bars}</div>
+    <div class="note" style="display:flex;justify-content:space-between"><span>${fd(days[0])}</span><span>${fd(days[days.length - 1])}</span></div>
+    <table style="margin-top:8px"><tr><th>ETF</th><th class="num">기준 기간</th><th class="num">이후</th><th class="num">현재 비중</th></tr>${etfRows}</table>
+    <div class="note" style="margin-top:6px">시가총액 ${eok(r.x.mcap).replace('+', '')} · 종목코드 ${r.x.code}</div></td></tr>`;
 }
 
-function renderExcluded() {
-  const ex = D.excluded || [];
-  $('#exCount').textContent = ex.length + '개';
-  $('#exTh').textContent = D.max_index_overlap;
-  $('#exTable').innerHTML = `<tr><th>ETF</th><th class="num">코스피200 겹침</th><th>비교지수</th></tr>` +
-    ex.map(e => `<tr><td><span class="etfn">${esc(e.name)}</span><span class="tk">${e.ticker}</span></td>
-      <td class="num">${fmt1(e.overlap['코스피200'] || 0)}%</td><td class="muted">${esc(e.bench || '')}</td></tr>`).join('');
-}
-
-fetch('data/latest.json', {cache: 'no-store'}).then(r => r.json()).then(d => {
+fetch('data/daily.json', {cache: 'no-store'}).then(r => r.json()).then(d => {
   D = d;
-  const dc = Object.entries(d.date_counts).sort().reverse().map(([k, v]) => `${fd(k)} ${v}개`).join(', ');
-  $('#meta').innerHTML = `<span>갱신 <b>${esc(d.generated_at)}</b></span><span>최신 구성종목 기준일 <b>${fd(d.newest_file_date)}</b></span>
-    <span>대상 ETF <b>${d.covered}</b> / ${d.etf_count}개</span><span>기준일 분포: ${dc}</span>`;
-  [...new Set(d.etfs.map(e => e.brand))].sort().forEach(b => $('#brand').insertAdjacentHTML('beforeend', `<option>${esc(b)}</option>`));
-  renderTop5(); renderRank(); renderEtfs(); renderExcluded();
+  const days = d.days, last = days[days.length - 1];
+  $('#meta').innerHTML = `데이터 갱신 ${esc(d.generated_at)} · 매니저 매매 반영 <b>${fd(last)}(${wd(last)})</b>까지 · 주가 ${fd(Object.keys(d.bench['코스닥150'] || {}).sort().pop())}까지`;
+  // default start: Monday of the week before the latest trading day's week
+  const dt = s => new Date(+s.slice(0,4), +s.slice(4,6) - 1, +s.slice(6,8));
+  const lastD = dt(last), mon = new Date(lastD); mon.setDate(lastD.getDate() - ((lastD.getDay() + 6) % 7) - 7);
+  const ymd = x => `${x.getFullYear()}${String(x.getMonth() + 1).padStart(2, '0')}${String(x.getDate()).padStart(2, '0')}`;
+  startIdx = Math.max(0, days.findIndex(x => x >= ymd(mon)));
+  $('#start').innerHTML = days.map((x, i) => `<option value="${i}" ${i === startIdx ? 'selected' : ''}>${x.slice(0,4)}.${fd(x)}(${wd(x)})</option>`).join('');
+  const etfs = Object.values(d.etfs), direct = etfs.filter(e => e.source !== 'Naver').length;
+  $('#cover').innerHTML = `<p>대상 ETF ${etfs.length}개 중 운용사 원자료 ${direct}개, 네이버 ${etfs.length - direct}개. 매매 기록이 있는 기간: ${fd(days[0])} ~ ${fd(last)} (${days.length}거래일). 기록은 매일 쌓여서, 시간이 지날수록 더 이전 날짜를 시작일로 고를 수 있습니다.</p>`;
+  render();
 }).catch(e => { $('#meta').textContent = '데이터를 불러오지 못했습니다: ' + e; });
+
 fetch('data/schedule.json', {cache: 'no-store'}).then(r => r.ok ? r.json() : null).then(s => {
   if (!s) return;
-  const el = $('#sched'); el.style.display = '';
   const h = t => { const [a, b] = t.split(':'); return (+a >= 12 ? '오후 ' + (+a > 12 ? +a - 12 : 12) : '오전 ' + (+a)) + '시' + (+b ? ' ' + (+b) + '분' : ''); };
-  if (s.status !== 'fixed') {
-    el.innerHTML = `<b>갱신 시각 측정 중</b> · 월·화 이틀간 운용사별 공개 시각을 재서 수요일 오전에 확정합니다. 그 전까지는 평일 ${h(s.evening)}, ${h(s.morning)}에 갱신합니다.`;
-    return;
-  }
-  const list = a => (a && a.length) ? a.join('·') : '없음';
-  el.innerHTML = `<b>평일 ${h(s.evening)}, ${h(s.morning)}에 갱신</b> — 모든 운용사의 최신 파일은 <b>${s.all_ready_when === 'morning' ? '다음 날 ' : ''}${h(s.all_ready)} 이후</b>에 보면 반영돼 있습니다.
-    <div class="note" style="margin-top:4px">저녁 공개: ${list(s.evening_brands)} · 아침 공개: ${list(s.morning_brands)}${s.unseen && s.unseen.length ? ' · 측정 안 됨: ' + s.unseen.join('·') : ''} (${esc(s.decided_at)} 확정)</div>`;
+  const txt = s.status === 'fixed' ? ` · 자동 업데이트 평일 ${h(s.morning)}, ${h(s.evening)} (전날 매매는 ${h(s.all_ready)} 이후 반영)`
+                                   : ` · 자동 업데이트 평일 ${h(s.morning)}, ${h(s.evening)} (12/2 확정 예정)`;
+  const wait = () => D ? $('#meta').insertAdjacentHTML('beforeend', esc(txt)) : setTimeout(wait, 200); wait();
 }).catch(() => {});
-fetch('data/publish_log.csv', {cache: 'no-store'}).then(r => r.ok ? r.text() : '').then(t => renderPublish(t || 'h')).catch(() => renderPublish('h'));
-
-$('#modeTabs').onclick = e => {
-  const b = e.target.closest('button'); if (!b) return;
-  mode = b.dataset.m; shown = 30; selKey = null; $('#detail').classList.remove('show');
-  $('#modeTabs').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
-  renderTop5(); renderRank();
-};
-$('#moreBtn').onclick = () => { shown += 30; renderRank(); };
-['#q', '#brand', '#sort'].forEach(s => $(s).addEventListener('input', renderEtfs));
-// ---------------- manager buying flows
-let F = null, fPer = '1w', fShown = 30, fSel = null;
-const perName = {'1d': '당일', '1w': '1주', '1m': '1달'};
-const sgn = n => (n > 0 ? '+' : '') ;
-const eokS = n => n == null ? '-' : sgn(n) + (Math.abs(n) >= 10000 ? (n / 10000).toFixed(2) + '조' : (Math.abs(n) >= 100 ? Math.round(n).toLocaleString() : n.toFixed(1)) + '억');
-const pctS = n => n == null ? '-' : sgn(n) + (Math.abs(n) >= 1 ? n.toFixed(2) : n.toFixed(3)) + '%';
-const cls = n => n > 0 ? 'pos' : n < 0 ? 'neg' : 'muted';
-function spark(series) {
-  const days = series.slice(-22), mx = Math.max(...days.map(d => Math.abs(d[1])), 0.01);
-  return '<span class="spark">' + days.map(([d, v]) => {
-    const h = Math.max(1, Math.round(Math.abs(v) / mx * 15));
-    const tip = `${fd(d)} 파일: ${eokS(v)}`;
-    if (Math.abs(v) < 0.01) return `<i class="z" title="${tip}"></i>`;
-    return `<i title="${tip}" style="height:${h}px;background:${v > 0 ? 'var(--up)' : 'var(--down)'};transform:translateY(${v > 0 ? -h / 2 : h / 2}px)"></i>`;
-  }).join('') + '</span>';
-}
-function fList() {
-  let l = F.stocks.filter(x => (!$('#fSector').value || x.sector === $('#fSector').value));
-  l = l.filter(x => x.net[fPer] > 0.01 && (!$('#fMulti').checked || x.buyers[fPer] >= 2));
-  const k = $('#fSort').value;
-  l.sort((a, b) => k === 'net' ? b.net[fPer] - a.net[fPer] : k === 'days' ? (b.days_bought - a.days_bought) || (b.pct[fPer] - a.pct[fPer]) : (b.pct[fPer] ?? -1) - (a.pct[fPer] ?? -1));
-  return l;
-}
-function renderSectors() {
-  const secs = [...F.sectors].sort((a, b) => b.net[fPer] - a.net[fPer]);
-  const cur = $('#fSector').value;
-  $('#secTable').innerHTML = `<tr><th>섹터</th><th class="num">${perName[fPer]} 순매수</th><th class="num">산 종목 수</th><th class="num">1달 순매수</th><th class="num">1달 주가(보유 종목)</th></tr>` +
-    secs.slice(0, 15).map(g => `<tr class="click ${g.sector === cur ? 'on' : ''}" data-s="${esc(g.sector)}"><td><b>${esc(g.sector)}</b></td>
-      <td class="num ${cls(g.net[fPer])}">${eokS(g.net[fPer])}</td><td class="num">${g.bought[fPer]}</td>
-      <td class="num ${cls(g.net['1m'])}">${eokS(g.net['1m'])}</td><td class="num ${cls(g.ret_1m)}">${g.ret_1m == null ? '-' : sgn(g.ret_1m) + g.ret_1m + '%'}</td></tr>`).join('');
-  $('#secTable').querySelectorAll('tr.click').forEach(t => t.onclick = () => {
-    $('#fSector').value = $('#fSector').value === t.dataset.s ? '' : t.dataset.s; fShown = 30; renderFlows();
-  });
-}
-function renderFlows() {
-  renderSectors();
-  const l = fList(), n = F.calendar.length;
-  $('#flowTable').innerHTML = `<tr><th class="num">순위</th><th>종목</th><th>섹터</th><th class="num">${perName[fPer]} 순매수</th><th class="num">시총 대비</th><th class="num">산 ETF / 판 ETF</th><th class="num">산 날 / ${n}일</th><th class="num">1달 주가</th><th>하루별 순매수 (최근 ${Math.min(n, 22)}일)</th></tr>` +
-    (l.length ? l.slice(0, fShown).map((x, i) => `<tr class="click ${x.key === fSel ? 'on' : ''}" data-k="${esc(x.key)}">
-      <td class="num">${i + 1}</td><td><b>${esc(x.name)}</b> <span class="tk">${x.code}</span></td><td class="muted">${esc(x.sector)}</td>
-      <td class="num ${cls(x.net[fPer])}">${eokS(x.net[fPer])}</td><td class="num"><b>${pctS(x.pct[fPer])}</b></td>
-      <td class="num">${x.buyers[fPer]} / ${x.sellers[fPer]}</td><td class="num">${x.days_bought}</td>
-      <td class="num ${cls(x.ret_1m)}">${x.ret_1m == null ? '-' : sgn(x.ret_1m) + x.ret_1m + '%'}</td><td>${spark(x.series)}</td></tr>`).join('')
-    : `<tr><td colspan="9" class="muted">이 조건에서 순매수한 종목이 없습니다.</td></tr>`);
-  $('#flowMore').style.display = l.length > fShown ? '' : 'none';
-  $('#flowTable').querySelectorAll('tr.click').forEach(t => t.onclick = () => flowDetail(t.dataset.k));
-}
-function flowDetail(k) {
-  fSel = fSel === k ? null : k; renderFlows();
-  const el = $('#flowDetail'), x = F.stocks.find(s => s.key === k);
-  if (!fSel || !x) { el.classList.remove('show'); return; }
-  el.innerHTML = `<b>${esc(x.name)}</b> <span class="muted">${x.code} · ${esc(x.sector)} · 시총 ${eok(x.mcap || 0)}</span>
-    <div class="note" style="margin:6px 0">당일 ${eokS(x.net['1d'])} · 1주 ${eokS(x.net['1w'])} (${pctS(x.pct['1w'])}) · 1달 ${eokS(x.net['1m'])} (${pctS(x.pct['1m'])}) · 1주 주가 ${x.ret_1w == null ? '-' : sgn(x.ret_1w) + x.ret_1w + '%'}</div>
-    <table><tr><th>ETF</th><th class="num">1주 순매수</th><th class="num">1달 순매수</th><th class="num">1달 주식 수 변화</th><th class="num">비중 (1달 전 → 지금)</th></tr>
-    ${x.etfs.map(e => `<tr><td>${esc(e.name)}<span class="tk">${e.ticker}</span></td><td class="num ${cls(e.net_1w)}">${eokS(e.net_1w)}</td><td class="num ${cls(e.net_1m)}">${eokS(e.net_1m)}</td>
-      <td class="num ${cls(e.q_chg)}">${e.q_chg == null ? '신규 편입' : sgn(e.q_chg) + e.q_chg + '%'}</td><td class="num">${fmt(e.w0)}% → ${fmt(e.w1)}%</td></tr>`).join('')}</table>`;
-  el.classList.add('show');
-  el.scrollIntoView({behavior: 'smooth', block: 'nearest'});
-}
-fetch('data/flows.json', {cache: 'no-store'}).then(r => r.ok ? r.json() : null).then(d => {
-  if (!d || !d.calendar.length) { $('#flowNote').textContent = '매수 흐름 데이터를 준비 중입니다.'; return; }
-  F = d;
-  const c = d.calendar;
-  $('#flowNote').innerHTML = `액티브 ETF가 보유한 <b>주식 수</b>가 늘어난 만큼을 매수로 봅니다(주가가 올라 비중만 커진 것은 제외). 금액은 늘어난 주식 수 × 현재 평가액으로 추정하며, ETF 파일 날짜 D는 D-1일 장 마감까지의 매매를 반영합니다.
-    기간: ${fd(c[0])} ~ ${fd(c[c.length - 1])} 파일 (${c.length}일). '당일' = 가장 최근 파일, '1주' = 최근 5개 파일. 네이버 데이터만 있는 ETF는 오늘부터 기록이 쌓입니다. 막대: 빨강 = 순매수, 파랑 = 순매도.`;
-  [...d.sectors].sort((a, b) => b.net['1m'] - a.net['1m']).forEach(g => $('#fSector').insertAdjacentHTML('beforeend', `<option value="${esc(g.sector)}">${esc(g.sector)} (1달 ${eokS(g.net['1m'])})</option>`));
-  renderFlows();
-}).catch(e => { $('#flowNote').textContent = '매수 흐름을 불러오지 못했습니다: ' + e; });
-$('#fPeriod').onclick = e => { const b = e.target.closest('button'); if (!b) return; fPer = b.dataset.p; fShown = 30;
-  $('#fPeriod').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); renderFlows(); };
-['#fSector', '#fSort', '#fMulti'].forEach(q => $(q).addEventListener('change', () => { fShown = 30; renderFlows(); }));
-$('#flowMore').onclick = () => { fShown += 30; renderFlows(); };
-// ---------------- backtest: returns after the managers' buying
-let B = null, btK = '1w';
-const rS = n => n == null ? '<span class="muted">대기</span>' : `<span class="${cls(n)}">${sgn(n)}${n.toFixed(2)}%</span>`;
-function renderBt() {
-  const kn = {'1w': '1주 매수 상위', '1d': '당일 매수 상위'};
-  $('#btSum').innerHTML = `<tr><th>신호</th><th>기간</th><th class="num">평균 수익률</th><th class="num">코스피200</th><th class="num">코스닥150</th><th class="num">코스피200보다 높았던 비율</th><th class="num">오른 비율</th><th class="num">표본</th></tr>` +
-    ['1w', '1d'].flatMap(k => ['1', '5'].map(h => {
-      const x = (B.summary[k] || {})[h];
-      if (!x) return `<tr><td>${kn[k]}</td><td>${h}거래일 후</td><td colspan="6" class="muted">데이터 부족</td></tr>`;
-      return `<tr><td><b>${kn[k]}</b></td><td>${h}거래일 후</td><td class="num"><b>${rS(x.avg)}</b></td><td class="num">${rS(x.bench_kospi200)}</td><td class="num">${rS(x.bench_kosdaq150)}</td>
-        <td class="num">${x.beat_kospi200_pct}%</td><td class="num">${x.up_pct}%</td><td class="num">${x.n_dates}일 · ${x.n_picks}종목</td></tr>`;
-    })).join('');
-  const sigs = B.signals.filter(x => x.kind === btK);
-  $('#btList').innerHTML = `<tr><th>파일 날짜</th><th>매수 상위 ${B.top}종목 (1일 후 / 5일 후)</th><th class="num">코스피200 1일 / 5일</th></tr>` +
-    sigs.map(x => `<tr><td style="white-space:nowrap">${fd(x.date)}</td>
-      <td><div class="chips">${x.picks.map(p => `<span class="chip" title="${esc(p.sector)} · 순매수 ${eokS(p.net)} · 산 ETF ${p.buyers}">${esc(p.name)} <b>${rS(p.ret['1'])}</b> / <b>${rS(p.ret['5'])}</b></span>`).join('') || '<span class="muted">조건에 맞는 종목 없음</span>'}</div></td>
-      <td class="num" style="white-space:nowrap">${rS(x.bench['코스피200']['1'])} / ${rS(x.bench['코스피200']['5'])}</td></tr>`).join('');
-}
-fetch('data/backtest.json', {cache: 'no-store'}).then(r => r.ok ? r.json() : null).then(d => {
-  if (!d || !d.signals || !d.signals.length) { $('#btNote').textContent = '검증 데이터를 준비 중입니다.'; return; }
-  B = d;
-  $('#btNote').innerHTML = `각 파일 날짜 D마다 매니저 순매수(시총 대비)가 가장 큰 ${d.top}종목(${d.min_buyers}개 이상 ETF가 산 종목)을 골라, <b>D일 종가에 샀다고 가정</b>했을 때 1거래일·5거래일 뒤 수익률입니다. 같은 기간 코스피200·코스닥150(KODEX ETF)과 비교합니다. 아직 표본이 작으니 참고용으로만 보세요. 날짜가 쌓일수록 매일 자동으로 갱신됩니다.`;
-  renderBt();
-}).catch(e => { $('#btNote').textContent = '검증 데이터를 불러오지 못했습니다: ' + e; });
-$('#btKind').onclick = e => { const b = e.target.closest('button'); if (!b) return; btK = b.dataset.k;
-  $('#btKind').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); if (B) renderBt(); };
+$('#start').onchange = e => { startIdx = +e.target.value; sel = null; render(); };
+[['#len', v => len = v], ['#minb', v => minB = v]].forEach(([q, set]) => $(q).onclick = e => {
+  const b = e.target.closest('button'); if (!b) return; set(+b.dataset.n); sel = null;
+  $(q).querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); render();
+});
 </script>
 </body>
 </html>
