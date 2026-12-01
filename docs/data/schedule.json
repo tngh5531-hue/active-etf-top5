@@ -1,6 +1,8 @@
 {
- "status": "measuring",
- "evening": "19:30",
- "morning": "08:40",
- "fix_on": "2026-12-02 09:05"
+ "status": "fixed",
+ "times": [
+  "08:30"
+ ],
+ "decided_at": "2026-12-01",
+ "note": "전날 매매 결과를 다음 날 오전 8시 30분에 반영"
 }

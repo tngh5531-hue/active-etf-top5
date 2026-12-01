@@ -235,8 +235,7 @@ fetch('data/daily.json', {cache: 'no-store'}).then(r => r.json()).then(d => {
 fetch('data/schedule.json', {cache: 'no-store'}).then(r => r.ok ? r.json() : null).then(s => {
   if (!s) return;
   const h = t => { const [a, b] = t.split(':'); return (+a >= 12 ? '오후 ' + (+a > 12 ? +a - 12 : 12) : '오전 ' + (+a)) + '시' + (+b ? ' ' + (+b) + '분' : ''); };
-  const txt = s.status === 'fixed' ? ` · 자동 업데이트 평일 ${h(s.morning)}, ${h(s.evening)} (전날 매매는 ${h(s.all_ready)} 이후 반영)`
-                                   : ` · 자동 업데이트 평일 ${h(s.morning)}, ${h(s.evening)} (12/2 확정 예정)`;
+  const txt = ` · 자동 업데이트 평일 ${(s.times || []).map(h).join(', ')}`;
   const wait = () => D ? $('#meta').insertAdjacentHTML('beforeend', esc(txt)) : setTimeout(wait, 200); wait();
 }).catch(() => {});
 $('#start').onchange = e => { startIdx = +e.target.value; sel = null; render(); };
