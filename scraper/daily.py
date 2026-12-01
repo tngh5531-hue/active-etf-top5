@@ -17,6 +17,13 @@ def build(etfs, info, closes_fn, since_label, min_abs=0.1):
     by_etf = collections.defaultdict(lambda: collections.defaultdict(lambda: collections.defaultdict(float)))
     weights = collections.defaultdict(dict)  # key -> ticker -> latest weight
     days = set()
+    per_day = collections.Counter()  # how many ETFs have a file pair for each trading day
+    for e in etfs:
+        labels = sorted(k for k in flows.load(e["ticker"]) if k >= since_label)
+        per_day.update(labels[:-1])
+    full = max(per_day.values()) if per_day else 0
+    # a day only some managers have posted yet (e.g. TIGER posts early) would look complete: leave it out
+    ready = {d for d, n in per_day.items() if n >= full * 0.5}
     for e in etfs:
         store = flows.load(e["ticker"])
         labels = sorted(k for k in store if k >= since_label)
@@ -26,6 +33,8 @@ def build(etfs, info, closes_fn, since_label, min_abs=0.1):
             weights[k][e["ticker"]] = round(w, 2)
         trunc = e.get("source") in flows.TRUNCATED_SOURCES
         for a, b in zip(labels, labels[1:]):
+            if a not in ready:
+                continue
             days.add(a)
             for k, (v, _) in flows.net_buys(store[b], store[a], e["aum"], trunc).items():
                 net[k][a] += v
