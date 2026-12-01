@@ -70,6 +70,15 @@ def collect(etf):
             err = "운용사 파일 비어있음"
         except Exception as e:
             err = str(e)[:160]
+    if src is not sources.FUNETF:
+        try:
+            r = sources.FUNETF.get(etf["ticker"])
+            if r["holdings"]:
+                r["source"] = "Funetf"
+                r["note"] = "운용사 수집 실패, FunETF 사용: " + (err or "")
+                return r
+        except Exception as e:
+            err = (err or "") + " / FunETF: " + str(e)[:80]
     try:
         r = sources.NAVER.get(etf["ticker"])
         r["source"] = "Naver"
@@ -233,7 +242,7 @@ def main():
     today_label = now_kst().strftime("%Y%m%d")
     for e in etfs:
         snap = flows.snapshot(e["_all"], lambda h: h["key"], is_stock)
-        if snap:
+        if snap and e["source"] != "Naver":  # Naver = top 10 only, date unknown: would fake buys/sells
             store = flows.load(e["ticker"])
             store[e["file_date"] or today_label] = snap
             flows.save(e["ticker"], store)

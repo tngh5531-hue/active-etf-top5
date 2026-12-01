@@ -30,18 +30,24 @@ def fill(etfs, start, norm=None):
     days = [d for d in days if d.weekday() < 5]
     for n, e in enumerate(etfs, 1):
         src = sources.source_for(e["name"])
-        if src is None or e.get("source") == "Naver":
+        if src is None:
             continue
         store = flows.load(e["ticker"])
         got = 0
         for d in days:
             if d.strftime("%Y%m%d") in store:
                 continue
+            r = None
             try:
                 r = src.get(e["ticker"], d)
             except Exception as ex:
                 print("  ", e["ticker"], d, "error", str(ex)[:80], file=sys.stderr)
-                continue
+            if (not r or not r.get("holdings")) and src is not sources.FUNETF:
+                try:  # manager site failed or blocked: the same KRX file from FunETF
+                    r = sources.FUNETF.get(e["ticker"], d)
+                except Exception as ex:
+                    print("  ", e["ticker"], d, "funetf error", str(ex)[:80], file=sys.stderr)
+                    continue
             label = r.get("file_date")
             if not label or not r["holdings"] or label in store:
                 continue

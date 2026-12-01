@@ -421,8 +421,31 @@ class Naver:
         return {"file_date": None, "holdings": _sorted(rows)}
 
 
+class Funetf:
+    """funetf.co.kr: the full KRX PDF (shares per CU, weight) of any Korean ETF, for any past date.
+    Used for managers without their own feed, and as a fallback when a manager site fails."""
+    brands = ()
+    url = "https://www.funetf.co.kr/api/public/product/view/etfpdf?itemId=%s&etfPdfYmd=%s"
+
+    def get(self, ticker, day=None):
+        days = [day] if day else date_candidates(back=6)
+        isin = isin_from_ticker(ticker)
+        for d in days:
+            if d > now_kst().date() + timedelta(days=3):
+                continue
+            label = d.strftime("%Y%m%d")
+            rows = fetch_json(self.url % (isin, label), headers={"User-Agent": _UA}, gap=1.0) or []
+            if rows:
+                out = [{"id": x.get("ticker") or x.get("grpItmNo") or "", "name": x.get("citmNm"),
+                        "w": _f(x.get("evP")), "q": _f(x.get("icuStkc"))} for x in rows]
+                return {"file_date": label, "holdings": _sorted(out)}
+        return {"file_date": None, "holdings": []}
+
+
+_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36"
 SOURCES = [Kodex(), KoAct(), Tiger(), Ace(), Rise(), Sol(), Time()]
 NAVER = Naver()
+FUNETF = Funetf()
 
 
 def source_for(name):
@@ -430,4 +453,4 @@ def source_for(name):
     for s in SOURCES:
         if brand in s.brands:
             return s
-    return None
+    return FUNETF

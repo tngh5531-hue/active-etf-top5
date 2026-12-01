@@ -106,7 +106,7 @@
       <li>시총 대비 = 매니저 순매수 합계 ÷ 종목 시가총액. 덩치에 비해 얼마나 몰렸는지를 봅니다.</li>
       <li>매매일 기준으로 표시합니다. 매니저의 D일 매매는 다음 거래일 날짜 파일로 공개되어, 보통 다음 날 낮에 확인됩니다.</li>
       <li>주가: 기준 기간 = 시작 전날 종가 → 기간 마지막 날 종가, 이후 = 기간 마지막 날 종가 → 최신 종가.</li>
-      <li>KODEX·TIGER·KoAct·ACE·RISE·SOL·TIME은 운용사 원자료, 그 외 운용사는 네이버(상위 10종목, 수집 시작일부터).</li>
+      <li>KODEX·TIGER·KoAct·ACE·RISE·SOL·TIME은 운용사 사이트, 그 외 운용사(UNICORN·DS·PLUS·MIDAS 등)는 FunETF의 거래소 구성종목 파일(전체 종목·주식 수, 운용사 원자료와 동일). 운용사 사이트가 막히면 FunETF로 대신 받습니다.</li>
       <li>투자 권유가 아닌 참고 자료입니다.</li>
     </ul>
     <div id="cover"></div>
@@ -227,8 +227,8 @@ fetch('data/daily.json', {cache: 'no-store'}).then(r => r.json()).then(d => {
   const ymd = x => `${x.getFullYear()}${String(x.getMonth() + 1).padStart(2, '0')}${String(x.getDate()).padStart(2, '0')}`;
   startIdx = Math.max(0, days.findIndex(x => x >= ymd(mon)));
   $('#start').innerHTML = days.map((x, i) => `<option value="${i}" ${i === startIdx ? 'selected' : ''}>${x.slice(0,4)}.${fd(x)}(${wd(x)})</option>`).join('');
-  const etfs = Object.values(d.etfs), direct = etfs.filter(e => e.source !== 'Naver').length;
-  $('#cover').innerHTML = `<p>대상 ETF ${etfs.length}개 중 운용사 원자료 ${direct}개, 네이버 ${etfs.length - direct}개. 매매 기록이 있는 기간: ${fd(days[0])} ~ ${fd(last)} (${days.length}거래일). 기록은 매일 쌓여서, 시간이 지날수록 더 이전 날짜를 시작일로 고를 수 있습니다.</p>`;
+  const etfs = Object.values(d.etfs), direct = etfs.filter(e => e.source && e.source !== 'Naver').length;
+  $('#cover').innerHTML = `<p>대상 ETF ${etfs.length}개 중 전체 구성종목 원자료 ${direct}개${etfs.length - direct ? ', 네이버 상위 10종목 ' + (etfs.length - direct) + '개' : ''}. 매매 기록이 있는 기간: ${fd(days[0])} ~ ${fd(last)} (${days.length}거래일). 기록은 매일 쌓여서, 시간이 지날수록 더 이전 날짜를 시작일로 고를 수 있습니다.</p>`;
   render();
 }).catch(e => { $('#meta').textContent = '데이터를 불러오지 못했습니다: ' + e; });
 

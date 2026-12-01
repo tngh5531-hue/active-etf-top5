@@ -31,7 +31,8 @@
 | 운용사 | 출처 |
 |---|---|
 | KODEX, KoAct, TIGER, ACE, RISE, SOL, TIME | 각 운용사 홈페이지 구성종목(PDF) |
-| 그 외 | 네이버 증권 상위 10종목 (지연 가능) |
+| 그 외 (UNICORN, DS, DAISHIN, PLUS, MIDAS 등) | FunETF 거래소 구성종목 파일 (전체 종목, 과거 날짜 가능). 운용사 사이트 실패 시에도 대체 |
+| 최후 대체 | 네이버 증권 상위 10종목 (매수 계산에는 쓰지 않음) |
 
 ETF 목록은 네이버 증권 ETF 목록에서 이름에 '액티브'가 들어간 것을 걸러 씁니다.
 해외 종목 ISIN은 OpenFIGI로 티커로 바꾸고 `docs/data/isin_map.json`에 캐시합니다.
