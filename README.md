@@ -61,4 +61,4 @@ python3 -m http.server -d docs 8000
 코스피 종가와 외국인 순매수 누적 차트: 현물(코스피+코스닥), 코스피200 선물, 주식선물, 코스피200 콜/풋 (모두 억원).
 - 현물·코스피: 다음 증권 (로그인 불필요)
 - 선물·옵션: 한국거래소 정보데이터시스템. 로그인 계정은 맥 키체인 항목 `krx-data`에서 읽음 (`scraper/krx.py`)
-- `scripts/run_supply.sh`: launchd `com.activeetf.supply`가 평일 15:50, 16:10, 18:30에 실행. 업데이트 버튼으로도 실행
+- `scripts/run_supply.sh`: launchd `com.activeetf.supply`가 평일 16:00, 18:30에 실행 (맥이 꺼져 있었으면 켜질 때 scripts/catchup.sh가 바로 실행). 업데이트 버튼으로도 실행

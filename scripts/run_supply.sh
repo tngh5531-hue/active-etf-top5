@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Foreign investors' spot/futures/options flows -> docs/data/supply.json, pushed to GitHub.
-# launchd com.activeetf.supply: weekdays 15:50 and 16:10 (right after the close) and 18:30
+# launchd com.activeetf.supply: weekdays 16:00 (after the close) and 18:30
 # (re-read so the day's final numbers replace preliminary ones). Shares the update lock.
 export PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin
 cd "$(dirname "$0")/.." || exit 1
@@ -16,9 +16,9 @@ if /usr/bin/python3 -m scraper.supply 2> logs/supply_last.log; then
   git add docs/data/supply.json
   if ! git diff --cached --quiet; then
     git commit -q -m "supply: $(date '+%Y-%m-%d %H:%M') KST (Mac)"
-    git push -q && echo "pushed" || echo "git push failed"
+    git push -q && { echo "pushed"; date "+%Y-%m-%d %H:%M" > logs/last_ok_supply; } || echo "git push failed"
   else
-    echo "no change"
+    echo "no change"; date "+%Y-%m-%d %H:%M" > logs/last_ok_supply
   fi
 else
   tail -3 logs/supply_last.log

@@ -18,9 +18,9 @@ if /usr/bin/python3 build.py 2> logs/build_last.log; then
   git add docs/data
   if ! git diff --cached --quiet; then
     git commit -q -m "data: $(date '+%Y-%m-%d %H:%M') KST (Mac)"
-    git push -q && echo "pushed" || echo "git push failed"
+    git push -q && { echo "pushed"; date "+%Y-%m-%d %H:%M" > logs/last_ok_update; } || echo "git push failed"
   else
-    echo "no change"
+    echo "no change"; date "+%Y-%m-%d %H:%M" > logs/last_ok_update
   fi
 else
   tail -3 logs/build_last.log
