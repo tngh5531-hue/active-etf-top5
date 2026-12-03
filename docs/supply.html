@@ -40,7 +40,8 @@
   .phead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 14px; margin-bottom: 4px; }
   .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--ink); }
   .legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
-  svg { display: block; width: 100%; overflow: visible; }
+  svg { display: block; width: 100%; overflow: visible; cursor: grab; user-select: none; }
+  .hint { font-size: 12.5px; color: var(--muted); } .hint a { color: var(--accent); } #viewInfo { margin-left: 8px; color: var(--ink); }
   svg text { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
   svg .dl { fill: var(--ink); font-size: 12px; font-weight: 600; }
   .tip { position: fixed; pointer-events: none; background: var(--card); color: var(--ink); border: 1px solid var(--line);
@@ -85,6 +86,7 @@
   <div class="card ctl">
     <div><span class="lab">누적 시작</span><span class="seg" id="segRange"></span></div>
     <div><span class="lab">현물 시장</span><span class="seg" id="segMkt"></span></div>
+    <div class="hint">마우스 휠: 확대·축소 · 드래그: 좌우 이동 · 더블클릭: 전체 보기 <span id="viewInfo"></span></div>
   </div>
 
   <div class="card panel"><div class="phead"><div><h2>외국인 현물 누적 순매수</h2><span class="sub" id="spotSub">억원</span></div>
@@ -131,7 +133,7 @@ const MKTS = [['all', '코스피+코스닥'], ['kospi', '코스피'], ['kosdaq',
 
 function seg(el, items, key) {
   el.innerHTML = items.map(([v, t]) => `<button data-v="${v}" class="${state[key] === v ? 'on' : ''}">${t}</button>`).join('');
-  el.onclick = e => { const b = e.target.closest('button'); if (!b) return; state[key] = b.dataset.v; seg(el, items, key); draw(); };
+  el.onclick = e => { const b = e.target.closest('button'); if (!b) return; state[key] = b.dataset.v; if (key === 'range') view = null; seg(el, items, key); draw(); };
 }
 
 function spotDaily(d) {
@@ -151,12 +153,12 @@ function windowDays() {
 function cum(ws, fn) { let c = 0; return ws.map(d => (c += fn(d))); }
 
 // ---- one chart: KOSPI on the left axis, foreign cumulative lines on the right axis (same x = trading day)
-function panel(svg, ws, kospi, lines, { h = 300, fmt = n0 } = {}) {
+function panel(svg, ws, kospi, lines, { h = 300, fmt = n0, zero = true } = {}) {
   const W = svg.clientWidth || 900, padL = 52, padR = 62, padT = 18, padB = 22;
   const x = i => padL + (ws.length < 2 ? 0 : i * (W - padL - padR) / (ws.length - 1));
   const rng = (vals, zero) => { let lo = Math.min(...vals, ...(zero ? [0] : [])), hi = Math.max(...vals, ...(zero ? [0] : []));
     if (lo === hi) { lo -= 1; hi += 1; } const p = (hi - lo) * 0.06; return [lo - p, hi + p]; };
-  const [kl, kh] = rng(kospi, false), [rl, rh] = rng(lines.flatMap(l => l.vals), true);
+  const [kl, kh] = rng(kospi, false), [rl, rh] = rng(lines.flatMap(l => l.vals), zero);
   const yK = v => padT + (kh - v) * (h - padT - padB) / (kh - kl);
   const yR = v => padT + (rh - v) * (h - padT - padB) / (rh - rl);
   let g = '';
@@ -166,9 +168,14 @@ function panel(svg, ws, kospi, lines, { h = 300, fmt = n0 } = {}) {
   if (rl < 0 && rh > 0) g += `<line x1="${padL}" x2="${W - padR}" y1="${yR(0)}" y2="${yR(0)}" stroke="var(--muted)" stroke-width="1" opacity=".55"/>`;
   g += `<text x="${padL - 6}" y="10" text-anchor="end" style="fill:var(--kospi);font-weight:600">코스피</text>` +
        `<text x="${W - padR + 6}" y="10" style="font-weight:600">억원</text>`;
-  let lastM = '';
-  ws.forEach((d, i) => { const m = d.slice(0, 6); if (m !== lastM) { lastM = m; if (i > 0 || ws.length < 40)
-    g += `<text x="${x(i)}" y="${h - 4}" text-anchor="middle">${ws.length < 40 ? fmtDs(d) : +d.slice(4,6) + '월'}</text>`; } });
+  if (ws.length > 120) {  // long range: month starts
+    let lastM = ws[0].slice(0, 6);
+    ws.forEach((d, i) => { const m = d.slice(0, 6); if (m !== lastM) { lastM = m;
+      g += `<text x="${x(i)}" y="${h - 4}" text-anchor="middle">${+d.slice(4,6)}월</text>`; } });
+  } else {               // zoomed in: about 8 dates
+    const step = Math.max(1, Math.ceil(ws.length / 8));
+    for (let i = 0; i < ws.length; i += step) g += `<text x="${x(i)}" y="${h - 4}" text-anchor="${i ? 'middle' : 'start'}">${fmtDs(ws[i])}</text>`;
+  }
   const path = (vals, y) => vals.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('');
   g += `<path d="${path(kospi, yK)}" fill="none" stroke="var(--kospi)" stroke-width="2" stroke-linejoin="round"/>`;
   for (const l of lines) g += `<path d="${path(l.vals, yR)}" fill="none" stroke="${l.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
@@ -199,21 +206,59 @@ const fmtK = v => {
   return n0(v);
 };
 
+let view = null;  // [first, last] index of the visible trading days (null = whole range)
 function draw() {
-  const s = D.series, ws = windowDays(), kospi = ws.map(d => s.kospi[d]);
-  const spot = cum(ws, spotDaily), fi = cum(ws, d => s.fut_index[d] || 0), fs = cum(ws, d => s.fut_stock[d] || 0);
-  const call = cum(ws, d => s.call[d] || 0), put = cum(ws, d => s.put[d] || 0);
+  const s = D.series, all = windowDays(), n = all.length;
+  const full = { ws: all, kospi: all.map(d => s.kospi[d]), spot: cum(all, spotDaily),
+    fi: cum(all, d => s.fut_index[d] || 0), fs: cum(all, d => s.fut_stock[d] || 0),
+    call: cum(all, d => s.call[d] || 0), put: cum(all, d => s.put[d] || 0) };
+  if (!view) view = [0, n - 1];
+  view = [Math.max(0, view[0]), Math.min(n - 1, view[1])];
+  const v = {}; for (const k in full) v[k] = full[k].slice(view[0], view[1] + 1);
   const s1 = css('--s1'), s2 = css('--s2');
   const mk = MKTS.find(m => m[0] === state.mkt)[1];
   $('#spotSub').textContent = `억원, ${mk}`;
-  const L = { S: [{ vals: spot, color: s1, label: '외국인 현물 누적' }],
-              F: [{ vals: fi, color: s1, label: '지수선물 누적' }, { vals: fs, color: s2, label: '주식선물 누적' }],
-              O: [{ vals: call, color: s2, label: '콜 누적' }, { vals: put, color: s1, label: '풋 누적' }] };
-  for (const k of ['S', 'F', 'O']) { panel($('#c' + k), ws, kospi, L[k], { fmt: fmtK }); legend($('#lg' + k), kospi, L[k], fmtK); }
-  window._cur = { ws, spot, fi, fs, call, put };
+  const L = { S: [{ vals: v.spot, color: s1, label: '외국인 현물 누적' }],
+              F: [{ vals: v.fi, color: s1, label: '지수선물 누적' }, { vals: v.fs, color: s2, label: '주식선물 누적' }],
+              O: [{ vals: v.call, color: s2, label: '콜 누적' }, { vals: v.put, color: s1, label: '풋 누적' }] };
+  for (const k of ['S', 'F', 'O']) { panel($('#c' + k), v.ws, v.kospi, L[k], { fmt: fmtK, zero: !(view[0] > 0 || view[1] < n - 1) }); legend($('#lg' + k), v.kospi, L[k], fmtK); }
+  window._cur = v; window._n = n;
+  const zoomed = view[0] > 0 || view[1] < n - 1;
+  $('#viewInfo').innerHTML = zoomed ? `보는 구간 ${fmtD(v.ws[0])} ~ ${fmtD(v.ws[v.ws.length - 1])} · <a href="#" id="resetView">전체 보기</a>` : '';
+  if (zoomed) $('#resetView').onclick = e => { e.preventDefault(); view = null; draw(); };
 }
 
+// ---- zoom with the mouse wheel, pan by dragging, double-click = whole range (all charts move together)
+let drag = null;
+function plotFrac(sv, clientX) {
+  const g = sv._geo, r = sv.getBoundingClientRect(), sx = (clientX - r.left) * g.W / r.width;
+  return { f: Math.max(0, Math.min(1, (sx - g.padL) / (g.W - g.padL - g.padR))), pw: r.width * (g.W - g.padL - g.padR) / g.W };
+}
+function onWheel(e) {
+  e.preventDefault();
+  const n = window._n, span = view[1] - view[0], { f } = plotFrac(e.currentTarget, e.clientX);
+  const ns = Math.max(9, Math.min(n - 1, Math.round(span * (e.deltaY > 0 ? 1.2 : 1 / 1.2))));
+  if (ns === span) return;
+  let a = Math.round(view[0] + f * span - f * ns);
+  a = Math.max(0, Math.min(n - 1 - ns, a));
+  view = [a, a + ns]; unhover(); draw();
+}
+function onDown(e) {
+  if (e.button !== 0) return;
+  drag = { x: e.clientX, v: view.slice(), pw: plotFrac(e.currentTarget, e.clientX).pw };
+  document.body.style.cursor = 'grabbing'; unhover(); e.preventDefault();
+}
+function onDragMove(e) {
+  if (!drag) return;
+  const n = window._n, span = drag.v[1] - drag.v[0];
+  const shift = Math.round(-(e.clientX - drag.x) * span / drag.pw);
+  const a = Math.max(0, Math.min(n - 1 - span, drag.v[0] + shift));
+  if (a !== view[0]) { view = [a, a + span]; draw(); }
+}
+function onUp() { if (drag) { drag = null; document.body.style.cursor = ''; } }
+
 function hover(e) {
+  if (drag) return;
   const svgs = ['#cS', '#cF', '#cO'].map(q => $(q));
   const src = e.currentTarget, g = src._geo; if (!g) return;
   const r = src.getBoundingClientRect(), sx = (e.clientX - r.left) * g.W / r.width;
@@ -272,7 +317,10 @@ fetch('data/supply.json?' + Date.now()).then(r => r.json()).then(d => {
   seg($('#segRange'), RANGES, 'range');
   seg($('#segMkt'), MKTS, 'mkt');
   tiles(); table(); draw();
-  for (const q of ['#cS', '#cF', '#cO']) { const sv = $(q); sv.addEventListener('mousemove', hover); sv.addEventListener('mouseleave', unhover); }
+  for (const q of ['#cS', '#cF', '#cO']) { const sv = $(q); sv.addEventListener('mousemove', hover); sv.addEventListener('mouseleave', unhover);
+    sv.addEventListener('wheel', onWheel, { passive: false }); sv.addEventListener('mousedown', onDown);
+    sv.addEventListener('dblclick', () => { view = null; draw(); }); }
+  addEventListener('mousemove', onDragMove); addEventListener('mouseup', onUp);
   let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(draw, 120); });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
 }).catch(e => { $('#meta').textContent = '데이터를 불러오지 못했습니다: ' + e; });
