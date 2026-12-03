@@ -58,14 +58,15 @@
   table.data th { color: var(--muted); font-weight: 500; }
   .note { font-size: 13px; color: var(--muted); line-height: 1.7; }
   .note li { margin-bottom: 2px; }
-  .tabs { display: inline-flex; gap: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 11px; padding: 3px; margin-bottom: 12px; }
+  .tabbar { position: sticky; top: 0; z-index: 10; background: var(--bg); padding: 10px 0 10px; margin: -10px 0 4px; }
+  .tabs { display: inline-flex; gap: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 11px; padding: 3px; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
   .tabs a { text-decoration: none; color: var(--muted); font-weight: 600; font-size: 14px; padding: 7px 16px; border-radius: 8px; }
   .tabs a.on { background: var(--accent); color: #fff; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <nav class="tabs"><a href="./">ETF</a><a class="on" href="supply.html">외국인 수급</a></nav>
+  <div class="tabbar"><nav class="tabs"><a href="./">ETF</a><a class="on" href="supply.html">외국인 수급</a></nav></div>
   <div class="top">
     <div>
       <h1>외국인 수급</h1>

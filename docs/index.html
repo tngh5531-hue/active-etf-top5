@@ -64,14 +64,15 @@
   .bars .sep { border-left: 2px dashed var(--muted); }
   .note { font-size: 12.5px; color: var(--muted); }
   details summary { cursor: pointer; }
-  .tabs { display: inline-flex; gap: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 11px; padding: 3px; margin-bottom: 12px; }
+  .tabbar { position: sticky; top: 0; z-index: 10; background: var(--bg); padding: 10px 0 10px; margin: -10px 0 4px; }
+  .tabs { display: inline-flex; gap: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 11px; padding: 3px; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
   .tabs a { text-decoration: none; color: var(--muted); font-weight: 600; font-size: 14px; padding: 7px 16px; border-radius: 8px; }
   .tabs a.on { background: var(--accent); color: #fff; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <nav class="tabs"><a class="on" href="./">ETF</a><a href="supply.html">외국인 수급</a></nav>
+  <div class="tabbar"><nav class="tabs"><a class="on" href="./">ETF</a><a href="supply.html">외국인 수급</a></nav></div>
   <div class="top">
     <div>
       <h1>액티브 매니저 따라가기</h1>
