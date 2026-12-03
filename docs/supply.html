@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>외국인 수급</title>
+<style>
+  :root {
+    --bg: #f5f6f8; --card: #fff; --ink: #15171c; --muted: #6b7280; --line: #e6e8ec; --grid: #eef0f3;
+    --accent: #2453d6; --up: #d0342c; --down: #1f6fd1;
+    --s1: #257de0; --s2: #f47230; --kospi: #3a3f4b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0f1115; --card: #171a21; --ink: #e8eaee; --muted: #9aa1ad; --line: #2a2f3a; --grid: #222631;
+            --accent: #7c9cff; --up: #ff6b62; --down: #6aa8ff; --s1: #338ced; --s2: #e76624; --kospi: #c9ced8; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", sans-serif; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 22px 16px 60px; }
+  h1 { font-size: 22px; margin: 0; letter-spacing: -0.02em; }
+  .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+  .meta { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .meta a, .back { color: var(--accent); text-decoration: none; }
+  .btn { display: inline-block; background: var(--accent); color: #fff; text-decoration: none; font-weight: 600; font-size: 14px; padding: 9px 14px; border-radius: 9px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+  .tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  @media (max-width: 860px) { .tiles { grid-template-columns: repeat(2, 1fr); } }
+  .tile .k { font-size: 12px; color: var(--muted); }
+  .tile .v { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .tile .s { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .up { color: var(--up); } .down { color: var(--down); }
+  .ctl { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+  .ctl .lab { font-size: 13px; color: var(--muted); margin-right: 6px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; padding: 2px; background: var(--bg); }
+  .seg button { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 13px; padding: 5px 11px; border-radius: 7px; cursor: pointer; }
+  .seg button.on { background: var(--card); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .panel h2 { font-size: 15px; margin: 0; }
+  .panel .sub { font-size: 12px; color: var(--muted); }
+  .phead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 14px; margin-bottom: 4px; }
+  .legend { display: flex; gap: 14px; font-size: 13px; color: var(--ink); }
+  .legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
+  svg { display: block; width: 100%; overflow: visible; }
+  svg text { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  svg .dl { fill: var(--ink); font-size: 12px; font-weight: 600; }
+  .tip { position: fixed; pointer-events: none; background: var(--card); color: var(--ink); border: 1px solid var(--line);
+         border-radius: 10px; padding: 9px 11px; font-size: 12.5px; box-shadow: 0 6px 20px rgba(0,0,0,.14); display: none; z-index: 5;
+         font-variant-numeric: tabular-nums; min-width: 220px; }
+  .tip b { font-size: 13px; }
+  .tip table { border-collapse: collapse; margin-top: 4px; width: 100%; }
+  .tip td { padding: 1px 0; } .tip td:not(:first-child) { text-align: right; padding-left: 12px; }
+  .tip .h td { color: var(--muted); font-size: 11px; }
+  details { font-size: 14px; } summary { cursor: pointer; color: var(--muted); }
+  .tbl { overflow-x: auto; margin-top: 10px; }
+  table.data { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+  table.data th, table.data td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  table.data th:first-child, table.data td:first-child { text-align: left; }
+  table.data th { color: var(--muted); font-weight: 500; }
+  .note { font-size: 13px; color: var(--muted); line-height: 1.7; }
+  .note li { margin-bottom: 2px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>외국인 수급</h1>
+      <div class="meta" id="meta">불러오는 중…</div>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center">
+      <a class="back" href="./">← 액티브 매니저 따라가기</a>
+      <a class="btn" href="https://github.com/tngh5531-hue/active-etf-top5/issues/new?title=update&body=%EC%82%AC%EC%9D%B4%ED%8A%B8%20%EC%97%85%EB%8D%B0%EC%9D%B4%ED%8A%B8%20%EC%9A%94%EC%B2%AD" target="_blank" rel="noopener">최신 데이터로 업데이트</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="meta" id="todayTitle" style="margin:0 0 8px"></div>
+    <div class="tiles" id="tiles"></div>
+  </div>
+
+  <div class="card ctl">
+    <div><span class="lab">누적 시작</span><span class="seg" id="segRange"></span></div>
+    <div><span class="lab">현물 시장</span><span class="seg" id="segMkt"></span></div>
+  </div>
+
+  <div class="card panel"><div class="phead"><h2>코스피</h2><span class="sub">종가</span></div><svg id="cK"></svg></div>
+  <div class="card panel"><div class="phead"><div><h2>외국인 현물 누적 순매수</h2><span class="sub" id="spotSub">억원</span></div></div><svg id="cS"></svg></div>
+  <div class="card panel"><div class="phead"><div><h2>외국인 선물 누적 순매수</h2><span class="sub">억원 (거래대금 기준)</span></div>
+    <div class="legend"><span><i style="background:var(--s1)"></i>지수선물 (코스피200)</span><span><i style="background:var(--s2)"></i>주식선물</span></div></div><svg id="cF"></svg></div>
+  <div class="card panel"><div class="phead"><div><h2>외국인 옵션 누적 순매수</h2><span class="sub">억원, 코스피200 옵션 (프리미엄 거래대금 기준)</span></div>
+    <div class="legend"><span><i style="background:var(--s2)"></i>콜</span><span><i style="background:var(--s1)"></i>풋</span></div></div><svg id="cO"></svg></div>
+
+  <div class="card">
+    <details>
+      <summary>일별 숫자 보기 (최근 40거래일)</summary>
+      <div class="tbl" id="tbl"></div>
+    </details>
+  </div>
+
+  <div class="card note">
+    <details>
+      <summary>데이터와 계산 방법</summary>
+      <ul>
+        <li>모든 값은 외국인(외국인 합계) <b>순매수</b>입니다. 매수 − 매도, 플러스면 산 것.</li>
+        <li>현물: 다음 증권의 코스피·코스닥 일별 외국인 순매수 (억원). 코스피 종가도 같은 곳.</li>
+        <li>선물·옵션: 한국거래소 정보데이터시스템 [파생상품 › 투자자별 거래실적 › 일별추이]의 외국인 합계 순매수 거래대금. 지수선물 = 코스피200 선물(미니 제외), 주식선물 = 주식 선물 전체, 옵션 = 코스피200 옵션(위클리 제외) 콜/풋.</li>
+        <li>누적 = 선택한 시작일부터 매일의 순매수를 더한 값. 시작일을 바꾸면 그날부터 0에서 다시 셉니다.</li>
+        <li>장 마감 뒤 거래소 숫자가 올라오면 자동으로 갱신하고, 저녁에 한 번 더 받아서 확정치로 바꿉니다.</li>
+      </ul>
+    </details>
+  </div>
+</div>
+<div class="tip" id="tip"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const fmtD = d => `${d.slice(0,4)}.${d.slice(4,6)}.${d.slice(6)}`;
+const fmtDs = d => `${+d.slice(4,6)}/${+d.slice(6)}`;
+const n0 = v => Math.round(v).toLocaleString('ko-KR');
+const sg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + n0(Math.abs(v));
+const cls = v => v > 0 ? 'up' : v < 0 ? 'down' : '';
+const css = k => getComputedStyle(document.documentElement).getPropertyValue(k).trim();
+
+let D, days = [], state = { range: 'ytd', mkt: 'all' };
+const RANGES = [['ytd', '올해'], ['6m', '6개월'], ['3m', '3개월'], ['1m', '1개월']];
+const MKTS = [['all', '코스피+코스닥'], ['kospi', '코스피'], ['kosdaq', '코스닥']];
+
+function seg(el, items, key) {
+  el.innerHTML = items.map(([v, t]) => `<button data-v="${v}" class="${state[key] === v ? 'on' : ''}">${t}</button>`).join('');
+  el.onclick = e => { const b = e.target.closest('button'); if (!b) return; state[key] = b.dataset.v; seg(el, items, key); draw(); };
+}
+
+function spotDaily(d) {
+  const s = D.series, k = s.spot_kospi[d] || 0, q = s.spot_kosdaq[d] || 0;
+  return state.mkt === 'kospi' ? k : state.mkt === 'kosdaq' ? q : k + q;
+}
+
+function windowDays() {
+  if (state.range === 'ytd') return days;
+  const m = { '6m': 6, '3m': 3, '1m': 1 }[state.range];
+  const last = days[days.length - 1];
+  const dt = new Date(+last.slice(0,4), +last.slice(4,6) - 1 - m, +last.slice(6));
+  const cut = `${dt.getFullYear()}${String(dt.getMonth()+1).padStart(2,'0')}${String(dt.getDate()).padStart(2,'0')}`;
+  return days.filter(d => d > cut);
+}
+
+function cum(ws, fn) { let c = 0; return ws.map(d => (c += fn(d))); }
+
+// ---- one panel: shared x (index of trading day), its own y; lines = [{vals, color, label}]
+function panel(svg, ws, lines, { h = 190, zero = true, fmt = n0 } = {}) {
+  const W = svg.clientWidth || 900, padL = 58, padR = 92, padT = 8, padB = 22;
+  const all = lines.flatMap(l => l.vals).concat(zero ? [0] : []);
+  let lo = Math.min(...all), hi = Math.max(...all);
+  if (lo === hi) { lo -= 1; hi += 1; }
+  const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
+  const x = i => padL + (ws.length < 2 ? 0 : i * (W - padL - padR) / (ws.length - 1));
+  const y = v => padT + (hi - v) * (h - padT - padB) / (hi - lo);
+  const ticks = niceTicks(lo, hi, 4);
+  let g = '';
+  for (const t of ticks) g += `<line x1="${padL}" x2="${W - padR}" y1="${y(t)}" y2="${y(t)}" stroke="var(--grid)" stroke-width="1"/>` +
+                              `<text x="${padL - 8}" y="${y(t) + 4}" text-anchor="end">${fmt(t)}</text>`;
+  if (zero && lo < 0 && hi > 0) g += `<line x1="${padL}" x2="${W - padR}" y1="${y(0)}" y2="${y(0)}" stroke="var(--muted)" stroke-width="1" opacity=".55"/>`;
+  // x labels: month starts
+  let lastM = '';
+  ws.forEach((d, i) => {
+    const m = d.slice(0, 6);
+    if (m !== lastM) { lastM = m; if (i > 0 || ws.length < 40) g += `<text x="${x(i)}" y="${h - 4}" text-anchor="middle">${ws.length < 40 ? fmtDs(d) : +d.slice(4,6) + '월'}</text>`; }
+  });
+  // lines + end labels (nudged apart)
+  const ends = [];
+  for (const l of lines) {
+    const p = l.vals.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('');
+    g += `<path d="${p}" fill="none" stroke="${l.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    const v = l.vals[l.vals.length - 1];
+    ends.push({ y: y(v), t: (l.label ? l.label + ' ' : '') + fmt(v), c: l.color });
+  }
+  ends.sort((a, b) => a.y - b.y);
+  for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 15) ends[i].y = ends[i - 1].y + 15;
+  for (const e of ends) g += `<circle cx="${x(ws.length - 1)}" cy="${e.y}" r="0" /><text class="dl" x="${W - padR + 8}" y="${e.y + 4}">${e.t}</text>`;
+  g += `<line class="xh" x1="0" x2="0" y1="${padT}" y2="${h - padB}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="3 3" style="display:none"/>`;
+  g += lines.map((l, k) => `<circle class="dot dot${k}" r="4" fill="${l.color}" stroke="var(--card)" stroke-width="2" style="display:none"/>`).join('');
+  svg.setAttribute('viewBox', `0 0 ${W} ${h}`);
+  svg.setAttribute('height', h);
+  svg.innerHTML = g;
+  svg._geo = { x, y, ws, lines, padL, padR, W };
+}
+
+function niceTicks(lo, hi, n) {
+  const span = hi - lo, step0 = span / n, mag = Math.pow(10, Math.floor(Math.log10(step0)));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => span / s <= n) || 10 * mag;
+  const out = [];
+  for (let t = Math.ceil(lo / step) * step; t <= hi; t += step) out.push(+t.toFixed(6));
+  return out;
+}
+
+const fmtK = v => {
+  const a = Math.abs(v);
+  if (a >= 10000) return (v / 10000).toLocaleString('ko-KR', { maximumFractionDigits: 1 }) + '조';
+  return n0(v);
+};
+
+function draw() {
+  const s = D.series, ws = windowDays();
+  const spot = cum(ws, spotDaily), fi = cum(ws, d => s.fut_index[d] || 0), fs = cum(ws, d => s.fut_stock[d] || 0);
+  const call = cum(ws, d => s.call[d] || 0), put = cum(ws, d => s.put[d] || 0);
+  const s1 = css('--s1'), s2 = css('--s2');
+  $('#spotSub').textContent = `억원, ${MKTS.find(m => m[0] === state.mkt)[1]}`;
+  panel($('#cK'), ws, [{ vals: ws.map(d => s.kospi[d]), color: css('--kospi') }], { h: 170, zero: false });
+  panel($('#cS'), ws, [{ vals: spot, color: s1 }], { fmt: fmtK });
+  panel($('#cF'), ws, [{ vals: fi, color: s1, label: '지수' }, { vals: fs, color: s2, label: '주식' }], { fmt: fmtK });
+  panel($('#cO'), ws, [{ vals: call, color: s2, label: '콜' }, { vals: put, color: s1, label: '풋' }], { fmt: fmtK });
+  window._cur = { ws, spot, fi, fs, call, put };
+}
+
+function hover(e) {
+  const svgs = ['#cK', '#cS', '#cF', '#cO'].map(q => $(q));
+  const src = e.currentTarget, g = src._geo; if (!g) return;
+  const r = src.getBoundingClientRect(), sx = (e.clientX - r.left) * g.W / r.width;
+  const n = g.ws.length, i = Math.max(0, Math.min(n - 1, Math.round((sx - g.padL) / ((g.W - g.padL - g.padR) / Math.max(1, n - 1)))));
+  for (const sv of svgs) {
+    const G = sv._geo; if (!G) continue;
+    const xh = sv.querySelector('.xh'); xh.style.display = ''; xh.setAttribute('x1', G.x(i)); xh.setAttribute('x2', G.x(i));
+    G.lines.forEach((l, k) => { const c = sv.querySelector('.dot' + k); c.style.display = ''; c.setAttribute('cx', G.x(i)); c.setAttribute('cy', G.y(l.vals[i])); });
+  }
+  const d = g.ws[i], s = D.series, c = window._cur;
+  const row = (name, color, day, total) => `<tr><td><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${color};margin-right:6px"></i>${name}</td><td class="${cls(day)}">${sg(day)}</td><td>${fmtK(total)}</td></tr>`;
+  const t = $('#tip');
+  t.innerHTML = `<b>${fmtD(d)}</b> · 코스피 ${s.kospi[d].toLocaleString('ko-KR', { minimumFractionDigits: 2 })}
+    <table><tr class="h"><td>외국인 (억원)</td><td>당일</td><td>누적</td></tr>
+    ${row('현물', css('--s1'), spotDaily(d), c.spot[i])}
+    ${row('지수선물', css('--s1'), s.fut_index[d] || 0, c.fi[i])}
+    ${row('주식선물', css('--s2'), s.fut_stock[d] || 0, c.fs[i])}
+    ${row('콜', css('--s2'), s.call[d] || 0, c.call[i])}
+    ${row('풋', css('--s1'), s.put[d] || 0, c.put[i])}</table>`;
+  t.style.display = 'block';
+  const tw = t.offsetWidth, th = t.offsetHeight;
+  let lx = e.clientX + 16; if (lx + tw > innerWidth - 8) lx = e.clientX - tw - 16;
+  let ly = e.clientY + 16; if (ly + th > innerHeight - 8) ly = innerHeight - th - 8;
+  t.style.left = lx + 'px'; t.style.top = ly + 'px';
+}
+function unhover() {
+  $('#tip').style.display = 'none';
+  document.querySelectorAll('.xh, .dot').forEach(x => x.style.display = 'none');
+}
+
+function tiles() {
+  const s = D.series, d = days[days.length - 1];
+  const k = s.spot_kospi[d] || 0, q = s.spot_kosdaq[d] || 0;
+  const items = [
+    ['현물 (코스피+코스닥)', k + q, `코스피 ${sg(k)} · 코스닥 ${sg(q)}`],
+    ['지수선물', s.fut_index[d] || 0, '코스피200 선물'],
+    ['주식선물', s.fut_stock[d] || 0, '주식 선물 전체'],
+    ['콜옵션', s.call[d] || 0, '코스피200 콜'],
+    ['풋옵션', s.put[d] || 0, '코스피200 풋'],
+  ];
+  $('#todayTitle').innerHTML = `<b style="color:var(--ink)">${fmtD(d)}</b> 외국인 순매수 (억원) · 코스피 ${s.kospi[d].toLocaleString('ko-KR', { minimumFractionDigits: 2 })}`;
+  $('#tiles').innerHTML = items.map(([k2, v, sub]) => `<div class="tile"><div class="k">${k2}</div><div class="v ${cls(v)}">${sg(v)}</div><div class="s">${sub}</div></div>`).join('');
+}
+
+function table() {
+  const s = D.series, rows = days.slice(-40).reverse();
+  $('#tbl').innerHTML = `<table class="data"><tr><th>날짜</th><th>코스피</th><th>현물 코스피</th><th>현물 코스닥</th><th>지수선물</th><th>주식선물</th><th>콜</th><th>풋</th></tr>` +
+    rows.map(d => `<tr><td>${fmtD(d)}</td><td>${s.kospi[d].toLocaleString('ko-KR', { minimumFractionDigits: 2 })}</td>` +
+      ['spot_kospi', 'spot_kosdaq', 'fut_index', 'fut_stock', 'call', 'put'].map(k => `<td class="${cls(s[k][d] || 0)}">${sg(s[k][d] || 0)}</td>`).join('') + '</tr>').join('') + '</table>';
+}
+
+fetch('data/supply.json?' + Date.now()).then(r => r.json()).then(d => {
+  D = d;
+  days = Object.keys(d.series.kospi).filter(x => d.series.fut_index[x] !== undefined).sort();
+  $('#meta').innerHTML = `데이터 갱신 ${d.updated} KST · 마지막 거래일 ${fmtD(days[days.length - 1])} · 장 마감 후 자동 업데이트`;
+  seg($('#segRange'), RANGES, 'range');
+  seg($('#segMkt'), MKTS, 'mkt');
+  tiles(); table(); draw();
+  for (const q of ['#cK', '#cS', '#cF', '#cO']) { const sv = $(q); sv.addEventListener('mousemove', hover); sv.addEventListener('mouseleave', unhover); }
+  let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(draw, 120); });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
+}).catch(e => { $('#meta').textContent = '데이터를 불러오지 못했습니다: ' + e; });
+</script>
+</body>
+</html>
