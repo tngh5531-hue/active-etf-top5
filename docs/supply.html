@@ -59,6 +59,9 @@
   table.data th { color: var(--muted); font-weight: 500; }
   tr.cyc { cursor: pointer; } tr.cyc:hover td { background: var(--bg); } tr.cyc.sel td { background: var(--grid); font-weight: 600; }
   table.data small { color: var(--muted); font-weight: 400; }
+  .tbl.long { max-height: 440px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .tbl.long th { position: sticky; top: 0; background: var(--card); z-index: 1; box-shadow: 0 1px 0 var(--line); }
+  .badge { display: inline-block; font-size: 11px; font-weight: 600; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; margin-left: 4px; }
   .note { font-size: 13px; color: var(--muted); line-height: 1.7; }
   .note li { margin-bottom: 2px; }
   .tabbar { position: sticky; top: 0; z-index: 10; background: var(--bg); padding: 10px 0 10px; margin: -10px 0 4px; }
@@ -86,6 +89,7 @@
   </div>
 
   <div class="card ctl">
+    <div><span class="lab">만기 기준</span><span class="seg" id="segExp"></span></div>
     <div><span class="lab">보기</span><span class="seg" id="segRange"></span></div>
     <div><span class="lab">현물 시장</span><span class="seg" id="segMkt"></span></div>
     <div style="flex-basis:100%;font-size:14px" id="cycInfo"></div>
@@ -93,7 +97,7 @@
   </div>
 
   <div class="card">
-    <div class="phead"><div><h2 style="font-size:15px;margin:0">만기 사이클별 외국인 순매수</h2><span class="sub">억원 · 월간 옵션 만기(둘째 목요일) 다음 날부터 다음 만기일까지 · 줄을 누르면 그 사이클 차트</span></div></div>
+    <div class="phead"><div><h2 style="font-size:15px;margin:0">만기 사이클별 외국인 순매수</h2><span class="sub" id="cycSub">억원 · 월간 옵션 만기(둘째 목요일) 다음 날부터 다음 만기일까지 · 줄을 누르면 그 사이클 차트</span></div></div>
     <div class="tbl" id="cycTbl"></div>
   </div>
 
@@ -101,7 +105,7 @@
     <div class="legend" id="lgS"></div></div><svg id="cS"></svg></div>
   <div class="card panel"><div class="phead"><div><h2>외국인 지수선물 누적 vs 주식선물 누적</h2><span class="sub">억원 (거래대금 기준)</span></div>
     <div class="legend" id="lgF"></div></div><svg id="cF"></svg></div>
-  <div class="card panel"><div class="phead"><div><h2>외국인 콜 · 풋 누적</h2><span class="sub">억원, 코스피200 옵션 (프리미엄 거래대금 기준)</span></div>
+  <div class="card panel"><div class="phead"><div><h2 id="optTitle">외국인 콜 · 풋 누적</h2><span class="sub" id="optSub">억원, 코스피200 옵션 (프리미엄 거래대금 기준)</span></div>
     <div class="legend" id="lgO"></div></div><svg id="cO"></svg></div>
 
   <div class="card">
@@ -119,6 +123,10 @@
         <li>현물: 다음 증권의 코스피·코스닥 일별 외국인 순매수 (억원). 코스피 종가도 같은 곳.</li>
         <li>선물·옵션: 한국거래소 정보데이터시스템 [파생상품 › 투자자별 거래실적 › 일별추이]의 외국인 합계 순매수 거래대금. 지수선물 = 코스피200 선물(미니 제외), 주식선물 = 주식 선물 전체, 옵션 = 코스피200 옵션(위클리 제외) 콜/풋.</li>
         <li>누적 = 선택한 시작일부터 매일의 순매수를 더한 값. 시작일을 바꾸면 그날부터 0에서 다시 셉니다.</li>
+        <li><b>주간(목)</b>: 목요일 만기 다음 날부터 다음 목요일 만기까지를 한 주로 자릅니다. 목요일이 휴장이면 직전 거래일이 만기입니다. 콜·풋은 코스피200 목요일 위클리 옵션입니다. 월요일 위클리는 넣지 않았습니다.</li>
+        <li>둘째 목요일로 끝나는 주는 위클리가 없고 월간물이 만기라서, 그 주의 콜·풋은 월간물 값이고 '월간물 만기 주'로 표시합니다. 연휴로 위클리 거래가 없던 주도 월간물 값을 보여주고 따로 표시합니다. 빈 날은 0이 아니라 '–'로 둡니다.</li>
+        <li>위클리 값은 종목별이 아니라 상품 전체 합계입니다. 다음 위클리는 보통 만기일 당일에 상장되므로, 만기일 하루 값에는 끝나는 위클리와 새 위클리가 섞여 있을 수 있습니다.</li>
+        <li>현물·지수선물·주식선물은 월간과 주간이 같은 일별 데이터이고, 자르는 기간만 다릅니다.</li>
         <li>평일 16:00에 갱신하고, 18:30에 한 번 더 받아서 확정치로 바꿉니다. 그 시각에 맥이 꺼져 있었으면 켜질 때 바로 갱신합니다.</li>
       </ul>
     </details>
@@ -135,13 +143,17 @@ const sg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + n0(Math.abs(v));
 const cls = v => v > 0 ? 'up' : v < 0 ? 'down' : '';
 const css = k => getComputedStyle(document.documentElement).getPropertyValue(k).trim();
 
-let D, days = [], state = { range: 'cycle', mkt: 'all', cycle: 0 }, CYCLES = [], EXP = new Set();
+let D, days = [], state = { range: 'cycle', mkt: 'all', cycle: 0, exp: 'm' }, CYCLES = [], EXP = new Set();
 const RANGES = [['cycle', '만기 사이클'], ['ytd', '올해'], ['6m', '6개월'], ['3m', '3개월'], ['1m', '1개월']];
+const EXPS = [['m', '월간'], ['w', '주간(목)']];
+// Coming KRX closing days on weekdays (weekly view only). Past ones come from the data itself. Add the next year's here.
+const CLOSED = new Set(['20261231', '20270101', '20270208', '20270209', '20270301', '20270503', '20270505', '20270513', '20270719',
+  '20270816', '20270914', '20270915', '20270916', '20271004', '20271011', '20271227', '20271231']);
 const MKTS = [['all', '코스피+코스닥'], ['kospi', '코스피'], ['kosdaq', '코스닥']];
 
 function seg(el, items, key) {
   el.innerHTML = items.map(([v, t]) => `<button data-v="${v}" class="${state[key] === v ? 'on' : ''}">${t}</button>`).join('');
-  el.onclick = e => { const b = e.target.closest('button'); if (!b) return; state[key] = b.dataset.v; if (key === 'range') { view = null; if (b.dataset.v === 'cycle') state.cycle = 0; } seg(el, items, key); draw(); };
+  el.onclick = e => { const b = e.target.closest('button'); if (!b) return; state[key] = b.dataset.v; if (key === 'range') { view = null; if (b.dataset.v === 'cycle') state.cycle = 0; } if (key === 'exp') { view = null; state.cycle = 0; setExp(); } seg(el, items, key); draw(); };
 }
 
 function spotDaily(d) {
@@ -153,7 +165,7 @@ function spotDaily(d) {
 // to the trading day before. Cycle = the day after one expiry through the next expiry.
 const ymd = dt => `${dt.getFullYear()}${String(dt.getMonth() + 1).padStart(2, '0')}${String(dt.getDate()).padStart(2, '0')}`;
 function secondThursday(y, m) { const d = new Date(y, m, 1); const add = (4 - d.getDay() + 7) % 7; return new Date(y, m, 1 + add + 7); }
-function buildCycles() {
+function buildMonthly() {
   const first = days[0], last = days[days.length - 1];
   let y = +first.slice(0, 4), m = +first.slice(4, 6) - 2;   // one month before the data starts
   const ex = [];
@@ -164,8 +176,7 @@ function buildCycles() {
     if (e > last) break;
     m++; if (m > 11) { m = 0; y++; }
   }
-  EXP = new Set(ex);
-  CYCLES = [];
+  const CYCLES = [];
   for (let i = 1; i < ex.length; i++) {
     const ds = days.filter(d => d > ex[i - 1] && d <= ex[i]);
     if (!ds.length) continue;
@@ -174,11 +185,48 @@ function buildCycles() {
                   name: `${+ex[i].slice(0, 4) % 100}년 ${em}월물` });
   }
   CYCLES.reverse();           // newest first; index 0 = current cycle
+  return { cycles: CYCLES, exp: new Set(ex) };
+}
+// ---- weekly expiry = every Thursday (KOSPI200 Thursday weeklies). None is listed for the week that ends on the
+// 2nd Thursday: the monthly option expires then, so that week shows the monthly call/put (opt: 'mon').
+function buildWeekly() {
+  const s = D.series, first = days[0], last = days[days.length - 1], ex = [];
+  const dt = new Date(+first.slice(0, 4), +first.slice(4, 6) - 1, +first.slice(6));
+  do dt.setDate(dt.getDate() - 1); while (dt.getDay() !== 4);      // last Thursday before the data starts
+  for (;; dt.setDate(dt.getDate() + 7)) {
+    const b = new Date(dt);
+    while (CLOSED.has(ymd(b)) || b.getDay() % 6 === 0) b.setDate(b.getDate() - 1);
+    let e = ymd(b);
+    if (e >= first && e <= last && !days.includes(e)) e = days.filter(d => d < e).pop();
+    ex.push({ e, y: dt.getFullYear(), m: dt.getMonth() + 1, w: Math.ceil(dt.getDate() / 7) });
+    if (e > last) break;
+  }
+  const cycles = [];
+  for (let i = 1; i < ex.length; i++) {
+    const { e, y, m, w } = ex[i], prev = ex[i - 1].e, ds = days.filter(d => d > prev && d <= e);
+    if (!ds.length) continue;
+    // the expiry day alone proves nothing: its value can belong to the newly listed weekly
+    const traded = ds.some(d => d !== e && s.wk_call[d] !== undefined);
+    cycles.push({ start: ds[0], end: e, prev, days: ds, done: e <= last, quarter: false,
+                  opt: w !== 2 && traded ? 'wk' : 'mon', tag: w === 2 ? '월간물 만기 주' : traded ? '' : '위클리 거래 없음',
+                  short: `${y % 100}년 ${m}월 ${w}주`, name: `${y % 100}년 ${m}월 ${w}주 (${fmtDs(e)} 만기)` });
+  }
+  return { cycles: cycles.reverse(), exp: new Set(ex.map(x => x.e)) };
+}
+function setExp() {
+  const b = state.exp === 'w' ? buildWeekly() : buildMonthly();
+  CYCLES = b.cycles; EXP = b.exp; table();
+}
+const isOpen = d => d.getDay() > 0 && d.getDay() < 6 && !(state.exp === 'w' && CLOSED.has(ymd(d)));
+// option series on screen: weekly in the weekly view, except in a week without a weekly
+function optKeys(c) {
+  if (state.exp === 'm') return { c: 'call', p: 'put', pre: '' };
+  return c && c.opt === 'mon' ? { c: 'call', p: 'put', pre: '월간물 ' } : { c: 'wk_call', p: 'wk_put', pre: '위클리 ' };
 }
 function cycleLeft(c) {       // trading-day count to the expiry is unknown for future days: count weekdays
   let n = 0; const last = days[days.length - 1];
   for (let d = new Date(+last.slice(0, 4), +last.slice(4, 6) - 1, +last.slice(6) + 1); ymd(d) <= c.end; d.setDate(d.getDate() + 1))
-    if (d.getDay() > 0 && d.getDay() < 6) n++;
+    if (isOpen(d)) n++;
   return n;
 }
 
@@ -193,24 +241,34 @@ function windowDays() {
 }
 
 function cycleTable() {
-  const s = D.series, keys = ['fut_index', 'fut_stock', 'call', 'put'];
+  const s = D.series, keys = ['fut_index', 'fut_stock'], wk = state.exp === 'w';
   const sum = (ds, f) => ds.reduce((a, d) => a + f(d), 0);
   const mk = MKTS.find(m => m[0] === state.mkt)[1];
+  $('#cycSub').textContent = wk ? '억원 · 목요일 만기 다음 날부터 다음 목요일 만기까지 · 콜·풋은 위클리 (표시된 주는 월간물) · 줄을 누르면 그 주 차트'
+    : '억원 · 월간 옵션 만기(둘째 목요일) 다음 날부터 다음 만기일까지 · 줄을 누르면 그 사이클 차트';
+  $('#cycTbl').classList.toggle('long', wk);
+  const top = $('#cycTbl').scrollTop, left = $('#cycTbl').scrollLeft;
   $('#cycTbl').innerHTML = `<table class="data"><tr><th>만기 사이클</th><th>기간</th><th>코스피</th><th>현물 (${mk})</th><th>지수선물</th><th>주식선물</th><th>콜</th><th>풋</th><th></th></tr>` +
     CYCLES.map((c, i) => {
       const k0 = s.kospi[c.prev] || s.kospi[c.days[0]], k1 = s.kospi[c.days[c.days.length - 1]], r = (k1 / k0 - 1) * 100;
       const cell = v => `<td class="${cls(v)}">${sg(v)}</td>`;
+      const o = optKeys(c), opt = k => { const vs = c.days.map(d => s[k][d]).filter(v => v !== undefined);
+        if (!vs.length) return '<td>–</td>'; const v = vs.reduce((a, b) => a + b, 0);
+        return `<td class="${cls(v)}">${wk && c.opt === 'mon' ? '<small>월간물</small> ' : ''}${sg(v)}</td>`; };
+      const chg = wk && !s.kospi[c.prev] ? '' : ` (${r >= 0 ? '+' : ''}${r.toFixed(1)}%)`;   // no close before the first week
       const on = state.range === 'cycle' && state.cycle === i;
-      return `<tr data-i="${i}" class="cyc${on ? ' sel' : ''}"><td>${c.name}${c.quarter ? ' <small>(선물 만기)</small>' : ''}</td>` +
-        `<td>${fmtDs(c.start)} ~ ${fmtDs(c.end)}</td><td class="${cls(r)}">${n0(k1)} (${r >= 0 ? '+' : ''}${r.toFixed(1)}%)</td>` +
-        cell(sum(c.days, spotDaily)) + keys.map(k => cell(sum(c.days, d => s[k][d] || 0))).join('') +
-        `<td>${c.done ? '완료' : `<b>진행 중 · 만기까지 ${cycleLeft(c)}거래일</b>`}</td></tr>`;
+      return `<tr data-i="${i}" class="cyc${on ? ' sel' : ''}"><td>${c.short || c.name}${c.quarter ? ' <small>(선물 만기)</small>' : ''}${c.tag ? `<span class="badge">${c.tag}</span>` : ''}</td>` +
+        `<td>${fmtDs(c.start)} ~ ${fmtDs(c.end)}</td><td class="${chg ? cls(r) : ''}">${n0(k1)}${chg}</td>` +
+        cell(sum(c.days, spotDaily)) + keys.map(k => cell(sum(c.days, d => s[k][d] || 0))).join('') + opt(o.c) + opt(o.p) +
+        `<td>${c.done ? '완료' : `<b>진행 중 · ${wk ? '' : '만기까지 '}${cycleLeft(c)}거래일${wk ? ' 남음' : ''}</b>`}</td></tr>`;
     }).join('') + '</table>';
+  $('#cycTbl').scrollTop = top; $('#cycTbl').scrollLeft = left;
   $('#cycTbl').onclick = e => { const tr = e.target.closest('tr[data-i]'); if (!tr) return;
     state.range = 'cycle'; state.cycle = +tr.dataset.i; view = null; seg($('#segRange'), RANGES, 'range'); draw(); };
 }
 
 function cum(ws, fn) { let c = 0; return ws.map(d => (c += fn(d))); }
+function cumGap(ws, m) { let c = 0; return ws.map(d => m[d] === undefined ? null : (c += m[d])); }   // no value = gap, not 0
 
 // ---- one chart: KOSPI on the left axis, foreign cumulative lines on the right axis (same x = trading day)
 function panel(svg, ws, kospi, lines, { h = 300, fmt = n0, zero = true } = {}) {
@@ -236,8 +294,9 @@ function panel(svg, ws, kospi, lines, { h = 300, fmt = n0, zero = true } = {}) {
     const step = Math.max(1, Math.ceil(ws.length / 8));
     for (let i = 0; i < ws.length; i += step) g += `<text x="${x(i)}" y="${h - 4}" text-anchor="${i ? 'middle' : 'start'}">${fmtDs(ws[i])}</text>`;
   }
+  const expLab = ws.filter(d => EXP.has(d)).length * 62 < W - padL - padR;   // weekly over a long range: lines only
   ws.forEach((d, i) => { if (EXP.has(d)) g += `<line x1="${x(i)}" x2="${x(i)}" y1="${padT}" y2="${h - padB}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="2 4" opacity=".8"/>` +
-    `<text x="${x(i) - 4}" y="${h - padB - 6}" text-anchor="end" style="font-size:10px">만기 ${fmtDs(d)}</text>`; });
+    (expLab ? `<text x="${x(i) - 4}" y="${h - padB - 6}" text-anchor="end" style="font-size:10px">만기 ${fmtDs(d)}</text>` : ''); });
   const path = (vals, y) => vals.map((v, i) => v == null ? '' : `${i && vals[i - 1] != null ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('');
   const lastReal = kospi.reduce((a, v, i) => v != null ? i : a, 0);
   if (lastReal < ws.length - 1) {   // days still to come in this cycle
@@ -247,6 +306,8 @@ function panel(svg, ws, kospi, lines, { h = 300, fmt = n0, zero = true } = {}) {
   }
   g += `<path d="${path(kospi, yK)}" fill="none" stroke="var(--kospi)" stroke-width="2" stroke-linejoin="round"/>`;
   for (const l of lines) g += `<path d="${path(l.vals, yR)}" fill="none" stroke="${l.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  for (const [vals, y, color] of [[kospi, yK, 'var(--kospi)'], ...lines.map(l => [l.vals, yR, l.color])])   // a lone day has no line: mark it
+    vals.forEach((v, i) => { if (v != null && vals[i - 1] == null && vals[i + 1] == null) g += `<circle cx="${x(i)}" cy="${y(v)}" r="3" fill="${color}"/>`; });
   g += `<line class="xh" x1="0" x2="0" y1="${padT}" y2="${h - padB}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="3 3" style="display:none"/>`;
   const all = [{ vals: kospi, color: 'var(--kospi)', y: yK }].concat(lines.map(l => ({ ...l, y: yR })));
   g += all.map((l, k) => `<circle class="dot dot${k}" r="4" fill="${l.color}" stroke="var(--card)" stroke-width="2" style="display:none"/>`).join('');
@@ -256,9 +317,9 @@ function panel(svg, ws, kospi, lines, { h = 300, fmt = n0, zero = true } = {}) {
 
 function legend(el, kospi, lines, fmt) {
   const item = (c, t, v) => `<span><i style="background:${c}"></i>${t} <b>${v}</b></span>`;
-  const lastv = a => a.filter(v => v != null).pop();
+  const lastv = a => a.filter(v => v != null).pop() ?? null;
   el.innerHTML = item('var(--kospi)', '코스피 (왼쪽 축)', n0(lastv(kospi))) +
-    lines.map(l => item(l.color, l.label + ' (오른쪽 축)', fmt(lastv(l.vals)))).join('');
+    lines.map(l => item(l.color, l.label + ' (오른쪽 축)', lastv(l.vals) === null ? '–' : fmt(lastv(l.vals)))).join('');
 }
 
 function niceTicks(lo, hi, n) {
@@ -282,12 +343,13 @@ function draw() {
   if (state.range === 'cycle' && !cyc.done) {   // open cycle: x-axis runs to the coming expiry, days left blank
     const last = real[real.length - 1];
     for (let d = new Date(+last.slice(0, 4), +last.slice(4, 6) - 1, +last.slice(6) + 1); ymd(d) <= cyc.end; d.setDate(d.getDate() + 1))
-      if (d.getDay() > 0 && d.getDay() < 6) future.push(ymd(d));
+      if (isOpen(d)) future.push(ymd(d));
   }
+  const o = optKeys(state.range === 'cycle' ? cyc : null), optCum = k => state.exp === 'w' ? cumGap(real, s[k]) : cum(real, d => s[k][d] || 0);
   const all = real.concat(future), n = all.length, pad = a => a.concat(future.map(() => null));
   const full = { ws: all, kospi: pad(real.map(d => s.kospi[d])), spot: pad(cum(real, spotDaily)),
     fi: pad(cum(real, d => s.fut_index[d] || 0)), fs: pad(cum(real, d => s.fut_stock[d] || 0)),
-    call: pad(cum(real, d => s.call[d] || 0)), put: pad(cum(real, d => s.put[d] || 0)) };
+    call: pad(optCum(o.c)), put: pad(optCum(o.p)) };
   window._real = real.length;
   if (!view) view = [0, n - 1];
   view = [Math.max(0, view[0]), Math.min(n - 1, view[1])];
@@ -297,14 +359,18 @@ function draw() {
   $('#spotSub').textContent = `억원, ${mk}`;
   const c = CYCLES[state.cycle];
   $('#cycInfo').innerHTML = state.range === 'cycle'
-    ? `<b>${c.name}</b> 사이클: ${fmtD(c.start)} ~ ${fmtD(c.end)} (만기일) · ${c.done ? '완료' : `진행 중, 만기까지 ${cycleLeft(c)}거래일`} · 누적은 사이클 첫날부터`
+    ? `<b>${c.name}</b>${c.tag ? `<span class="badge">${c.tag}</span>` : ''} 사이클: ${fmtD(c.start)} ~ ${fmtD(c.end)} (만기일) · ${c.done ? '완료' : `진행 중, 만기까지 ${cycleLeft(c)}거래일`} · 누적은 사이클 첫날부터`
     : '누적은 선택한 기간 첫날부터 · 점선 = 만기일';
+  $('#optTitle').textContent = `외국인 ${o.pre}콜 · 풋 누적`;
+  $('#optSub').textContent = state.exp === 'm' ? '억원, 코스피200 옵션 (프리미엄 거래대금 기준)'
+    : o.c === 'call' ? `억원, 코스피200 월간 옵션 · ${c.tag} → 월간물 값`
+    : '억원, 코스피200 목요일 위클리 옵션 (프리미엄 거래대금 기준)' + (state.range === 'cycle' ? '' : ' · 위클리가 없는 날은 선이 끊깁니다');
   cycleTable();
   const L = { S: [{ vals: v.spot, color: s1, label: '외국인 현물 누적' }],
               F: [{ vals: v.fi, color: s1, label: '지수선물 누적' }, { vals: v.fs, color: s2, label: '주식선물 누적' }],
-              O: [{ vals: v.call, color: s2, label: '콜 누적' }, { vals: v.put, color: s1, label: '풋 누적' }] };
+              O: [{ vals: v.call, color: s2, label: o.pre + '콜 누적' }, { vals: v.put, color: s1, label: o.pre + '풋 누적' }] };
   for (const k of ['S', 'F', 'O']) { panel($('#c' + k), v.ws, v.kospi, L[k], { fmt: fmtK, zero: !(view[0] > 0 || view[1] < n - 1) }); legend($('#lg' + k), v.kospi, L[k], fmtK); }
-  window._cur = v; window._n = n;
+  window._cur = v; window._opt = o; window._n = n;
   const zoomed = view[0] > 0 || view[1] < n - 1;
   $('#viewInfo').innerHTML = zoomed ? `보는 구간 ${fmtD(v.ws[0])} ~ ${fmtD(v.ws[v.ws.length - 1])} · <a href="#" id="resetView">전체 보기</a>` : '';
   if (zoomed) $('#resetView').onclick = e => { e.preventDefault(); view = null; draw(); };
@@ -319,7 +385,7 @@ function plotFrac(sv, clientX) {
 function onWheel(e) {
   e.preventDefault();
   const n = window._n, span = view[1] - view[0], { f } = plotFrac(e.currentTarget, e.clientX);
-  const ns = Math.max(9, Math.min(n - 1, Math.round(span * (e.deltaY > 0 ? 1.2 : 1 / 1.2))));
+  const ns = Math.min(n - 1, Math.max(9, Math.round(span * (e.deltaY > 0 ? 1.2 : 1 / 1.2))));
   if (ns === span) return;
   let a = Math.round(view[0] + f * span - f * ns);
   a = Math.max(0, Math.min(n - 1 - ns, a));
@@ -350,18 +416,19 @@ function hover(e) {
   for (const sv of svgs) {
     const G = sv._geo; if (!G) continue;
     const xh = sv.querySelector('.xh'); xh.style.display = ''; xh.setAttribute('x1', G.x(i)); xh.setAttribute('x2', G.x(i));
-    G.lines.forEach((l, k) => { const c = sv.querySelector('.dot' + k); c.style.display = ''; c.setAttribute('cx', G.x(i)); c.setAttribute('cy', l.y(l.vals[i])); });
+    G.lines.forEach((l, k) => { const c = sv.querySelector('.dot' + k); c.style.display = l.vals[i] == null ? 'none' : ''; if (l.vals[i] == null) return; c.setAttribute('cx', G.x(i)); c.setAttribute('cy', l.y(l.vals[i])); });
   }
-  const d = g.ws[i], s = D.series, c = window._cur;
-  const row = (name, color, day, total) => `<tr><td><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${color};margin-right:6px"></i>${name}</td><td class="${cls(day)}">${sg(day)}</td><td>${fmtK(total)}</td></tr>`;
+  const d = g.ws[i], s = D.series, c = window._cur, o = window._opt;
+  const row = (name, color, day, total) => `<tr><td><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${color};margin-right:6px"></i>${name}</td><td class="${cls(day)}">${day == null ? '–' : sg(day)}</td><td>${total == null ? '–' : fmtK(total)}</td></tr>`;
+  const od = k => state.exp === 'w' ? s[k][d] : s[k][d] || 0;
   const t = $('#tip');
   t.innerHTML = `<b>${fmtD(d)}</b> · 코스피 ${s.kospi[d].toLocaleString('ko-KR', { minimumFractionDigits: 2 })}
     <table><tr class="h"><td>외국인 (억원)</td><td>당일</td><td>누적</td></tr>
     ${row('현물', css('--s1'), spotDaily(d), c.spot[i])}
     ${row('지수선물', css('--s1'), s.fut_index[d] || 0, c.fi[i])}
     ${row('주식선물', css('--s2'), s.fut_stock[d] || 0, c.fs[i])}
-    ${row('콜', css('--s2'), s.call[d] || 0, c.call[i])}
-    ${row('풋', css('--s1'), s.put[d] || 0, c.put[i])}</table>`;
+    ${row(o.pre + '콜', css('--s2'), od(o.c), c.call[i])}
+    ${row(o.pre + '풋', css('--s1'), od(o.p), c.put[i])}</table>`;
   t.style.display = 'block';
   const tw = t.offsetWidth, th = t.offsetHeight;
   let lx = e.clientX + 16; if (lx + tw > innerWidth - 8) lx = e.clientX - tw - 16;
@@ -388,20 +455,22 @@ function tiles() {
 }
 
 function table() {
-  const s = D.series, rows = days.slice(-40).reverse();
-  $('#tbl').innerHTML = `<table class="data"><tr><th>날짜</th><th>코스피</th><th>현물 코스피</th><th>현물 코스닥</th><th>지수선물</th><th>주식선물</th><th>콜</th><th>풋</th></tr>` +
+  const s = D.series, rows = days.slice(-40).reverse(), wk = state.exp === 'w';
+  $('#tbl').innerHTML = `<table class="data"><tr><th>날짜</th><th>코스피</th><th>현물 코스피</th><th>현물 코스닥</th><th>지수선물</th><th>주식선물</th><th>${wk ? '월간물 콜' : '콜'}</th><th>${wk ? '월간물 풋' : '풋'}</th>${wk ? '<th>위클리 콜</th><th>위클리 풋</th>' : ''}</tr>` +
     rows.map(d => `<tr><td>${fmtD(d)}</td><td>${s.kospi[d].toLocaleString('ko-KR', { minimumFractionDigits: 2 })}</td>` +
-      ['spot_kospi', 'spot_kosdaq', 'fut_index', 'fut_stock', 'call', 'put'].map(k => `<td class="${cls(s[k][d] || 0)}">${sg(s[k][d] || 0)}</td>`).join('') + '</tr>').join('') + '</table>';
+      ['spot_kospi', 'spot_kosdaq', 'fut_index', 'fut_stock', 'call', 'put'].map(k => `<td class="${cls(s[k][d] || 0)}">${sg(s[k][d] || 0)}</td>`).join('') +
+      (wk ? ['wk_call', 'wk_put'].map(k => s[k][d] === undefined ? '<td>–</td>' : `<td class="${cls(s[k][d])}">${sg(s[k][d])}</td>`).join('') : '') + '</tr>').join('') + '</table>';
 }
 
 fetch('data/supply.json?' + Date.now()).then(r => r.json()).then(d => {
   D = d;
   days = Object.keys(d.series.kospi).filter(x => d.series.fut_index[x] !== undefined).sort();
   $('#meta').innerHTML = `데이터 갱신 ${d.updated} KST · 마지막 거래일 ${fmtD(days[days.length - 1])} · 장 마감 후 자동 업데이트`;
-  buildCycles();
+  setExp();
+  seg($('#segExp'), EXPS, 'exp');
   seg($('#segRange'), RANGES, 'range');
   seg($('#segMkt'), MKTS, 'mkt');
-  tiles(); table(); draw();
+  tiles(); draw();
   for (const q of ['#cS', '#cF', '#cO']) { const sv = $(q); sv.addEventListener('mousemove', hover); sv.addEventListener('mouseleave', unhover);
     sv.addEventListener('wheel', onWheel, { passive: false }); sv.addEventListener('mousedown', onDown);
     sv.addEventListener('dblclick', () => { view = null; draw(); }); }
