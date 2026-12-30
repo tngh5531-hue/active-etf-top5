@@ -29,6 +29,8 @@ DERIV = {
     "fut_stock": ("KR___FUEQU", "ALL", "AMT"),   # 주식 선물
     "call": ("KR___OPK2I", "C", "AMT"),          # 코스피200 옵션 CALL
     "put": ("KR___OPK2I", "P", "AMT"),           # 코스피200 옵션 PUT
+    "wk_call": ("KR___OPWKI", "C", "AMT"),       # 코스피200 위클리옵션(목요일 만기) CALL
+    "wk_put": ("KR___OPWKI", "P", "AMT"),        # 코스피200 위클리옵션(목요일 만기) PUT
 }
 
 
@@ -98,14 +100,16 @@ def main(rebuild_from=None):
 
     s = krx.Session()
     for key, (code, opt, unit) in DERIV.items():
-        series.setdefault(key, {}).update(krx_series(s, code, opt, unit, since, today))
+        # a series added later has no history yet: read it from the start once
+        series.setdefault(key, {}).update(krx_series(s, code, opt, unit, since if series.get(key) else START, today))
 
     for key in series:
         series[key] = dict(sorted((d, v) for d, v in series[key].items() if d >= START))
     data["updated"] = now_kst().strftime("%Y-%m-%d %H:%M")
     data["last_day"] = max(series["fut_index"]) if series.get("fut_index") else None
     data["units"] = {"kospi": "pt", "spot_kospi": "억원", "spot_kosdaq": "억원", "fut_index": "억원",
-                     "fut_stock": "억원", "call": "억원", "put": "억원"}
+                     "fut_stock": "억원", "call": "억원", "put": "억원",
+                     "wk_call": "억원", "wk_put": "억원"}
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
     print("supply: %s days, last %s" % (len(series.get("kospi", {})), data["last_day"]), file=sys.stderr)
