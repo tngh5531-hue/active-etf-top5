@@ -146,7 +146,7 @@ const css = k => getComputedStyle(document.documentElement).getPropertyValue(k).
 let D, days = [], state = { range: 'cycle', mkt: 'all', cycle: 0, exp: 'm' }, CYCLES = [], EXP = new Set();
 const RANGES = [['cycle', '만기 사이클'], ['ytd', '올해'], ['6m', '6개월'], ['3m', '3개월'], ['1m', '1개월']];
 const EXPS = [['m', '월간'], ['w', '주간(목)']];
-// Coming KRX closing days on weekdays (weekly view only). Past ones come from the data itself. Add the next year's here.
+// Coming KRX closing days on weekdays. Past ones come from the data itself. Add the next year's here.
 const CLOSED = new Set(['20261231', '20270101', '20270208', '20270209', '20270301', '20270503', '20270505', '20270513', '20270719',
   '20270816', '20270914', '20270915', '20270916', '20271004', '20271011', '20271227', '20271231']);
 const MKTS = [['all', '코스피+코스닥'], ['kospi', '코스피'], ['kosdaq', '코스닥']];
@@ -170,7 +170,9 @@ function buildMonthly() {
   let y = +first.slice(0, 4), m = +first.slice(4, 6) - 2;   // one month before the data starts
   const ex = [];
   while (true) {
-    const dt = secondThursday(y, m); let e = ymd(dt);
+    const dt = secondThursday(y, m);
+    while (CLOSED.has(ymd(dt)) || dt.getDay() % 6 === 0) dt.setDate(dt.getDate() - 1);
+    let e = ymd(dt);
     if (e >= first && e <= last && !days.includes(e)) e = days.filter(d => d < e).pop();
     ex.push(e);
     if (e > last) break;
@@ -217,13 +219,13 @@ function setExp() {
   const b = state.exp === 'w' ? buildWeekly() : buildMonthly();
   CYCLES = b.cycles; EXP = b.exp; table();
 }
-const isOpen = d => d.getDay() > 0 && d.getDay() < 6 && !(state.exp === 'w' && CLOSED.has(ymd(d)));
+const isOpen = d => d.getDay() > 0 && d.getDay() < 6 && !CLOSED.has(ymd(d));
 // option series on screen: weekly in the weekly view, except in a week without a weekly
 function optKeys(c) {
   if (state.exp === 'm') return { c: 'call', p: 'put', pre: '' };
   return c && c.opt === 'mon' ? { c: 'call', p: 'put', pre: '월간물 ' } : { c: 'wk_call', p: 'wk_put', pre: '위클리 ' };
 }
-function cycleLeft(c) {       // trading-day count to the expiry is unknown for future days: count weekdays
+function cycleLeft(c) {       // trading days to the expiry: weekdays that are not in CLOSED
   let n = 0; const last = days[days.length - 1];
   for (let d = new Date(+last.slice(0, 4), +last.slice(4, 6) - 1, +last.slice(6) + 1); ymd(d) <= c.end; d.setDate(d.getDate() + 1))
     if (isOpen(d)) n++;
